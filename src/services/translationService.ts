@@ -31,6 +31,7 @@ import type {
 } from '@/types';
 import { withTaskLanguages } from '@/utils/taskLanguages';
 import { getEffectiveTranslationConfig } from '@/utils/llmProfiles';
+import { needsTranslationWork } from '@/utils/taskGuards';
 import { maybeSimplifyChinese } from '@/utils/chineseScript';
 import toast from 'react-hot-toast';
 
@@ -117,8 +118,8 @@ export async function startTranslation(
   const file = deps.getFile(fileId);
   if (!file) return null;
 
-  // 如果翻译已完成，跳过
-  if (file.phases.translating.status === 'completed') {
+  // 阶段完成但译文条数不足时仍允许续译
+  if (!needsTranslationWork(file)) {
     logger.info('翻译已完成，跳过');
     return null;
   }
@@ -151,9 +152,9 @@ export async function startTranslation(
     const restoredProgress = file.phases.translating.progress > 0 ? file.phases.translating.progress : 0;
     const restoredTokens = file.phases.translating.tokens || 0;
 
-    // 只有未完成才设置 active 状态，但保留已有进度和 tokens
-    const translatingStatus = deps.getFile(fileId)?.phases.translating.status;
-    if (translatingStatus !== 'completed') {
+    // 阶段未完成或已完成但条目不齐时，进入 active 并保留进度/tokens
+    const currentFile = deps.getFile(fileId) ?? file;
+    if (needsTranslationWork(currentFile)) {
       deps.updatePhase(fileId, 'translating', {
         status: 'active',
         progress: restoredProgress,

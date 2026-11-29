@@ -12,7 +12,7 @@ import { saveTranslationHistory } from './TranslationOrchestrator';
 import type { SubtitleFileMetadata } from '@/types';
 import { logger } from '@/utils/logger';
 import { playAppSound } from '@/utils/appSound';
-import { needsTranscriptionWork } from '@/utils/taskGuards';
+import { needsTranscriptionWork, needsTranslationWork } from '@/utils/taskGuards';
 
 function isTaskCompleted(file: SubtitleFileMetadata): boolean {
   if (file.phases.workflow === 'transcribe') {
@@ -20,7 +20,7 @@ function isTaskCompleted(file: SubtitleFileMetadata): boolean {
   }
   const isSrt = file.fileType === 'srt' || !file.fileType;
   return (
-    file.phases.translating.status === 'completed' &&
+    !needsTranslationWork(file) &&
     (isSrt || !needsTranscriptionWork(file))
   );
 }
@@ -53,12 +53,12 @@ function notifyTaskOutcome(fileId: string): void {
 
 let isProcessNextScheduled = false;
 
-export function enqueueTask(fileId: string, options?: { allowCompleted?: boolean }): void {
+export function enqueueTask(fileId: string): void {
   const queue = useQueueStore.getState().taskQueue;
   if (queue.includes(fileId) || useQueueStore.getState().activeTaskId === fileId) return;
   const file = useFilesStore.getState().getFile(fileId);
   if (!file) return;
-  if (!options?.allowCompleted && isTaskCompleted(file)) return;
+  if (isTaskCompleted(file)) return;
 
   useQueueStore.getState().setTaskQueue([...queue, fileId]);
   // 开始 / 全部开始：真正入队时轻确认（批量入队由 confirm 去抖压成一声）

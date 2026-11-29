@@ -108,9 +108,9 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
     };
   }, [isOpen, updateAnchor]);
 
-  const closeMenu = useCallback(() => {
+  const closeMenu = useCallback(({ restoreFocus = true }: { restoreFocus?: boolean } = {}) => {
     onClose();
-    window.requestAnimationFrame(() => triggerRef.current?.focus());
+    if (restoreFocus) window.requestAnimationFrame(() => triggerRef.current?.focus());
   }, [onClose, triggerRef]);
 
   // Escape 键关闭（capture，避免与工作台取消选中抢 Esc）
@@ -145,7 +145,7 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
     <DropdownMenu
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) closeMenu();
+        if (!open) closeMenu({ restoreFocus: false });
       }}
     >
       <DropdownMenuTrigger asChild>
@@ -167,6 +167,13 @@ export const ExportMenu: React.FC<ExportMenuProps> = ({
         sideOffset={6}
         collisionPadding={8}
         avoidCollisions
+        onInteractOutside={(event) => {
+          const target = event.detail.originalEvent.target;
+          if (target instanceof Node && triggerRef.current?.contains(target)) {
+            event.preventDefault();
+          }
+        }}
+        onCloseAutoFocus={(event) => event.preventDefault()}
         style={{ minWidth: MENU_WIDTH }}
         className="z-[10000] rounded-xl border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
       >

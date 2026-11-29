@@ -131,15 +131,52 @@ describe('translationService', () => {
     expect(result).toBeNull();
   });
 
-  it('returns null when translation already completed', async () => {
+  it('returns null when translation and entries are already completed', async () => {
     useFilesStore.setState({
-      tasks: [makeFile('t1', 'completed')],
+      tasks: [makeFile('t1', 'completed', {
+        translatedCount: 2,
+        subtitle_entries: [
+          { ...entry(1), translationStatus: 'completed', translatedText: '译1' },
+          { ...entry(2), translationStatus: 'completed', translatedText: '译2' },
+        ],
+      })],
     });
     configuredState();
 
     const result = await startTranslation(generateStableFileId('t1'));
     expect(result).toBeNull();
     expect(executeTranslation).not.toHaveBeenCalled();
+  });
+
+  it('resumes a completed phase when translated entries are missing', async () => {
+    useFilesStore.setState({
+      tasks: [makeFile('t1', 'completed', { translatedCount: 1 })],
+    });
+    configuredState();
+    executeTranslation.mockImplementation(async () => {
+      useFilesStore.setState((s) => ({
+        tasks: s.tasks.map((t) =>
+          t.taskId === 't1'
+            ? {
+                ...t,
+                translatedCount: 2,
+                subtitle_entries: t.subtitle_entries.map((e) => ({
+                  ...e,
+                  translationStatus: 'completed' as const,
+                  translatedText: 'ok',
+                })),
+              }
+            : t
+        ),
+      }));
+    });
+
+    const result = await startTranslation(generateStableFileId('t1'));
+    expect(executeTranslation).toHaveBeenCalled();
+    expect(result).not.toBeNull();
+    const task = useFilesStore.getState().tasks.find((t) => t.taskId === 't1');
+    expect(task?.phases.translating.status).toBe('completed');
+    expect(task?.translatedCount).toBe(2);
   });
 
   it('calls executeTranslation on the batch path', async () => {

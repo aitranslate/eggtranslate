@@ -137,7 +137,7 @@ export const useIsTranslationConfigured = () =>
 
 export const useIsTranslating = () => useTranslationConfigStore((state) => state.isTranslating);
 
-/** DEV：e2e / agent-browser 读配置 */
+/** DEV：e2e 读配置 */
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   (
     window as unknown as {

@@ -28,7 +28,7 @@ export function createReporter(outDir) {
     const failN = results.filter((r) => r.status === 'FAIL').length;
     const skipN = results.filter((r) => r.status === 'SKIP').length;
     const body = [
-      'EggTranslate agent-browser E2E',
+      'EggTranslate browse E2E',
       `Time: ${new Date().toISOString()}`,
       `PASS: ${passN}  FAIL: ${failN}  SKIP: ${skipN}`,
       '----',

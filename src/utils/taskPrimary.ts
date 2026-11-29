@@ -1,7 +1,8 @@
 /**
- * 任务主按钮：音视频固定「转译」，内部按断点续跑跳过已完成阶段；SRT 固定「翻译」。
+ * 任务主按钮：音视频按断点续跑固定「转译」，已全部完成则禁用；SRT 固定「翻译」。
  */
 import type { SubtitleFileMetadata } from '@/types';
+import { needsTranscriptionWork, needsTranslationWork } from '@/utils/taskGuards';
 
 export type TaskPrimaryAction = 'cancel' | 'full' | 'translate' | 'idle';
 
@@ -27,6 +28,10 @@ export function resolveTaskPrimary(
 
   const isAudioVideo = file.fileType === 'audio' || file.fileType === 'video';
   if (isAudioVideo) {
+    const allDone = !needsTranscriptionWork(file) && !needsTranslationWork(file);
+    if (allDone) {
+      return { action: 'idle', label: '已完成', title: '已完成', enabled: false };
+    }
     return {
       action: 'full',
       label: '转译',
@@ -38,7 +43,7 @@ export function resolveTaskPrimary(
   const entryCount = file.entryCount ?? 0;
   const translatedCount = file.translatedCount ?? 0;
   const translateDone =
-    file.phases.translating.status === 'completed' ||
+    !needsTranslationWork(file) ||
     (entryCount > 0 && translatedCount >= entryCount);
 
   if (translateDone) {

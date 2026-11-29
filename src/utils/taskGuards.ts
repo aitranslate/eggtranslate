@@ -30,6 +30,17 @@ export function needsTranscriptionWork(file: TranscriptionWorkFile): boolean {
   return Boolean(tr.transcriptId || tr.asrReady);
 }
 
+/** 翻译阶段是否仍有工作：阶段未完成，或已完成但实际译文条数不足。 */
+export function needsTranslationWork(file: {
+  entryCount?: number;
+  translatedCount?: number;
+  phases: FilePhases;
+}): boolean {
+  if (file.phases.translating.status !== 'completed') return true;
+  const entryCount = file.entryCount ?? 0;
+  return entryCount > 0 && (file.translatedCount ?? 0) < entryCount;
+}
+
 /** AssemblyAI Key 是否已配置 */
 export function isTranscriptionApiConfigured(apiKeys: string | null | undefined): boolean {
   return Boolean(String(apiKeys ?? '').trim());

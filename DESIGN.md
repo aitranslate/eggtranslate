@@ -1,7 +1,7 @@
 # EggTranslate 设计语言
 
-> **浅色专业桌面客户端**  
-> 灰壳三层结构 · 高密度数据网格 · 等宽数字 · 细滚动条 · 浅色为一等公民，深色同结构配套
+> **Neutral 专业桌面客户端**
+> shadcn/Radix 语义 token · 三层中性色结构 · 高密度数据网格 · 等宽数字 · 细滚动条 · 浅色为一等公民，深色同结构配套
 
 本文档描述**当前已上线的 UI 约定**（以仓库实现为准）。新增界面时对齐本文；历史文件里少量硬编码若无碍观感，不强制一次性清扫。
 
@@ -11,25 +11,27 @@
 
 借鉴 VS Code / Linear / Aegisub 的结构语言：
 
-- **三层结构**：`--wb-bg` 灰壳（顶栏/侧栏/画布）→ `--wb-panel` 内容面（编辑器/卡片/抽屉）→ `--wb-panel-2` 凹槽（**hover 行底 / chip / 分段轨**，不再用作主表单输入填充）。浅色下壳是灰、内容是白；深色下壳更暗、内容更亮——两个主题同一层级模型。
-- **主表单输入（方案 A）**：术语/历史搜索、添加行、设置与 `.apple-input` 统一为 **白底（`--wb-panel`）+ 细边（`--wb-border`）**；hover 只加深边；focus 保持白底 + 品牌描边/环。避免「灰胶囊 → 突然变白」的跳变。
+- **三层结构**：`--wb-bg` 灰壳（顶栏/侧栏/画布）→ `--wb-panel` 内容面（编辑器/卡片/抽屉）→ `--wb-panel-2` 凹槽（hover 行底 / chip / 分段轨）。浅色下壳与内容都偏白、靠发丝边分层；深色统一转暗。内嵌的 Dialog/Sheet/AlertDialog 使用 `--card`/`--popover` 语义面。
+- **主表单输入**：统一走 shadcn `Input` / `Textarea` / `Select`：白底（`--background`）+ 细边（`--input`）+ focus-visible ring（`--ring`）；hover 只加深边，focus 不换底。避免「灰胶囊 → 突然变白」的跳变。
 - **窗口标题栏**：44px，三段网格（左品牌 / 正中分段导航 / 右系统钮），导航永远居中。
-- **密度**：UI 正文 13px、辅助 11.5–12.5px；桌面字幕行固定 **68px**（`.se-row`）；900px 视口下可用列表区约可放 **~11 行**（顶栏 44 + 工具栏/表头后剩余 ÷ 68）。移动端为堆叠可变高卡片，虚拟列表 `estimateSize ≈ 128`，由 `measureElement` 实测校正。
-- **细滚动条**：全局 10px（视觉 6px、padding-box 内缩），Firefox `scrollbar-width: thin`——宽滚动条是「网页感」最强信号，不允许出现。
-- **键盘优先**：`.workbench` 与 `.m-shell` 下 `:focus-visible` 均为 2px brand 环；`::selection` 品牌浅底；快捷键渲染为 `kbd` 键帽。
+- **密度**：UI 正文 13px、辅助 11.5–12.5px；桌面字幕行固定 **68px**（`.se-row`）；900px 视口下可用列表区约可放 **~11 行**。移动端为堆叠可变高卡片，虚拟列表 `estimateSize ≈ 128`，由 `measureElement` 实测校正。
+- **细滚动条**：仅 `.workbench` / `.m-shell` 8px 槽（视觉 4px，2px transparent border + `padding-box` 内缩），Firefox `scrollbar-width: thin`；portal 到 body 的弹层不套用此规则，避免全局网页感。
+- **键盘优先**：Radix/shadcn 控件（带 `data-slot`）用 Tailwind `focus-visible:ring`；遗留壳层控件在 `.workbench` / `.m-shell` 下用 2px `outline: var(--wb-brand)`。`::selection` 为中性浅底；快捷键渲染为 `kbd` 键帽。
 - **断点**：`<900px` 走 `MobileShell`（`useIsMobile` / `MOBILE_BREAKPOINT_PX = 900`）；`≥900px` 走桌面 workbench 双栏。与 `workbench.css` 堆叠媒体查询对齐，避免 768–900 半桌面无底栏路径。
 
 ---
 
-## 双轨 token
+## Token 体系：shadcn 语义 token + 兼容别名
 
 | 体系 | 用途 | 定义位置 |
 |------|------|----------|
-| `--apple-*` | 按钮、输入、弹窗内容、通用语义色 | `src/apple-style.css` |
-| `--wb-*` | 顶栏 / 侧栏 / 编辑区壳层 | `src/workbench.css` |
+| `--background` / `--foreground` / `--card` / `--popover` / `--primary` / `--muted` / `--border` / `--input` / `--ring` / `--destructive` 等 | shadcn/Radix 语义色（HSL 三元组） | `src/index.css` |
+| `--apple-*` / `--wb-*` / `--palette-*` | 遗留别名，**一律映射**到上面的语义 token | `src/theme/palette.css` |
+| Tailwind `colors` / `borderRadius` | 让 `bg-primary`、`text-muted-foreground`、`rounded-md` 等工具类解析语义 token | `tailwind.config.js` |
 
-品牌色统一指向蓝：`--wb-brand` → `var(--apple-blue)`。  
-移动端补充：`src/mobile.css`（`.m-*` 类），消费同一套 `--wb-*` token。
+品牌/强调色现为**中性色**：`--wb-brand` 与 `--apple-blue` 均指向 `hsl(var(--foreground))`；`--primary` 浅色近黑、深色近白，`--primary-foreground` 反向。旧称 `--apple-blue` 仅作为兼容别名保留，**不再代表蓝色**。
+
+移动端补充：`src/mobile.css`（`.m-*` 类），消费同一套 token。
 
 ---
 
@@ -37,53 +39,51 @@
 
 | Token | 值 | 用途 |
 |-------|-----|------|
-| `--wb-bg` | `#f2f3f5` | 灰壳：顶栏/侧栏/画布 |
-| `--wb-panel` | `#ffffff` | 内容面：编辑器/卡片/抽屉 |
-| `--wb-panel-2` | `#e9ebef` | 凹槽：hover 行底 / chip / 分段轨（**非**主输入填充） |
-| `--wb-border` / `--wb-border-strong` | `#e3e5ea` / `#d2d5db` | 发丝线 / 强线 |
-| `--wb-text` / `-2` / `-3` | `#1f2328` / `#5f6670` / `#878e99` | 文案三级 |
-| `--apple-blue` | `#0071e3` | **主色 / 主 CTA** |
-| `--apple-blue-hover` / `-active` | `#0077ed` / `#0062cc` | 主色态 |
-| `--apple-blue-soft` | `rgba(0,113,227,.08)` | 浅强调底 |
-| `--apple-success` | `#34c759` | 成功状态、完成勾（仅状态） |
-| `--apple-danger` | `#ff3b30` | 危险文字/边 |
-| `--apple-warning` | `#ff9500` | 警告/必填提示 |
-| `--wb-scroll` / `--wb-scroll-hover` | `#c4c9d1` / `#a7aeb9` | 滚动条 thumb |
+| `--background` / `--foreground` | `0 0% 100%` / `0 0% 3.9%` | 页面底色 / 主文字 |
+| `--card` / `--card-foreground` | `0 0% 100%` / `0 0% 3.9%` | 内容面（编辑器/卡片/抽屉） |
+| `--popover` / `--popover-foreground` | `0 0% 100%` / `0 0% 3.9%` | 菜单、浮层面 |
+| `--primary` / `--primary-foreground` | `0 0% 9%` / `0 0% 98%` | 主 CTA（中性实心） |
+| `--secondary` / `--muted` / `--accent` | `0 0% 96.1%` 各档 | 次要操作 / 凹槽 / hover |
+| `--border` / `--input` | `0 0% 89.8%` | 发丝线 / 输入框边 |
+| `--ring` | `0 0% 3.9%` | 键盘焦点环 |
+| `--destructive` / `--destructive-foreground` | `0 84.2% 60.2%` / `0 0% 98%` | 危险动作 |
+| `--palette-success` / `--apple-success` | `#16a34a` | 完成状态（仅状态色） |
+| `--palette-warning` / `--apple-warning` | `#d97706` | 警告/待配置提示 |
+| `--wb-scroll` / `--wb-scroll-hover` | `hsl(var(--border))` / `hsl(var(--input))` | 壳层滚动条 thumb |
+
+兼容别名映射（见 `src/theme/palette.css`）：`--wb-panel` → `--card`、`--wb-panel-2` → `--muted`、`--wb-brand` → `--foreground`、`--apple-blue-soft` → `foreground 6%` 混色。
 
 ### 允许的局部用法（现状）
 
-- **下拉/菜单选中行**：`bg-blue-50`、`text-blue-600` 等 Tailwind 工具色（导出菜单、模型选择等），与主 CTA 的实心蓝按钮区分层级。
-- **`theme_color` / manifest**：`#F3C323`（品牌黄，见 `public/manifest.webmanifest`），状态栏/主屏幕图标元数据用黄；工具内操作仍用蓝。不注册 Service Worker。
-- **ErrorBoundary**：全页错误降级面，可用偏警示的紫/红铺色，**不作为**日常工作台 CTA 规范。
-- **历史统计紫色** `.wb-stats .val.purple`：语义化统计色，保留。
+- **图标**：界面图标统一 `@remixicon/react`；服务商品牌图为 `public/icons/providers/` 下的本地 SVG（Lobe 图标集），经 `ProviderIcon` 消费，暗色下 mono 图反相。
+- **`theme_color` / manifest**：`index.html` 按 `prefers-color-scheme` 给白/黑，`public/manifest.webmanifest` 为 `#ffffff`；不注册 Service Worker。
+- **ErrorBoundary**：全页错误降级面用 `Card` + `destructive` 浅底，不做日常工作台 CTA。
+- **历史统计**：统计数字用 `tabular-nums`，不额外发明主色。
 
 ### 仍建议避免
 
-- 工作台主操作按钮做成绿/紫大实心块（成功绿只表示「已完成」状态）
-- 进度条再写一套与 `--apple-blue` / `--wb-brand` 无关的主色 hex
-- 管理页再发明第三套品牌主色
-- **新写主题相关 hex**：一律先找 token；暗色覆盖块里出现的 `#xxxxxx` 视为技术债
+- 主操作按钮使用绿/紫等状态色实心块（成功绿只表示「已完成」）
+- 在组件里新写主题 hex；先找语义 token 或兼容别名
+- 给 portal 浮层重新发明一套颜色；复用 `bg-popover` / `bg-card`
 
 ---
 
 ## 暗色主题
 
-通过 `html.dark` 或 `.workbench[data-theme='dark']` 覆盖（见 `workbench.css`、移动端 `mobile.css`）：
+通过 `html.dark`（`themeStore` 在 `documentElement` 上切换）、或 `.workbench[data-theme='dark']` / `.m-shell[data-theme='dark']` 同步 `color-scheme`。语义 token 在 `.dark` 下整体反转（见 `src/index.css`）：
 
 | Token | 暗色值 | 说明 |
 |-------|--------|------|
-| `--wb-bg` | `#14171c` | 灰壳（最深） |
-| `--wb-panel` | `#1b1f26` | 内容面（略亮） |
-| `--wb-panel-2` | `#242a33` | 凹槽控件 |
-| `--wb-border` / `-strong` | `#2a303a` / `#39414d` | 发丝线 |
-| `--wb-text` / `-2` / `-3` | `#e6eaf0` / `#9aa4b2` / `#77818e` | 文案三级 |
-| `--apple-blue` | `#2f81f7` | 暗色主色（hover `#4c94ff` / active `#1f6feb`） |
-| `--apple-success` | `#3fb950` | 成功 |
-| `--apple-danger` | `#f85149` | 危险 |
-| `--apple-warning` | `#d29922` | 警告 |
-| `--wb-scroll` / `-hover` | `#3d4450` / `#4d5563` | 滚动条 |
+| `--background` / `--foreground` | `0 0% 3.9%` / `0 0% 98%` | 深底 / 浅字 |
+| `--card` / `--popover` | `0 0% 3.9%` | 内容面 / 浮层面 |
+| `--primary` / `--primary-foreground` | `0 0% 98%` / `0 0% 9%` | 主 CTA 反相 |
+| `--secondary` / `--muted` / `--accent` | `0 0% 14.9%` | 凹槽与 hover |
+| `--border` / `--input` | `0 0% 14.9%` / `0 0% 18%` | 发丝线 / 输入框边 |
+| `--ring` | `0 0% 83.1%` | 焦点环 |
+| `--destructive` | `0 62.8% 30.6%` | 危险动作 |
+| `--palette-shadow` / `--wb-shadow` | `0 1px 2px rgb(0 0 0 / 30%)` | 阴影加深 |
 
-主题由 `themeStore` 管理，在 `document.documentElement` 上切换 `dark` class；**默认浅色**。
+默认浅色。
 
 ---
 
@@ -93,92 +93,83 @@
 |-------|-----|------|
 | `--wb-top-h` | `44px` | 标题栏 |
 | `--wb-sidebar-w` | `288px` | 侧栏 |
-| `--apple-control-h` | `36px` | 表单默认按钮/输入 |
-| `--apple-control-h-sm` | `32px` | 工具条控件 |
-| `--apple-control-h-lg` | `40px` | 少数强调行 |
+| Button `default` / `sm` / `lg` / `icon` | `h-9` / `h-8` / `h-10` / `size-9` | 现控件高度节奏 |
+| Input | `h-9` | 表单默认输入 |
+| `--radius` / Tailwind `md` / `lg` / `xl` | `0.5rem` / `6px` / `8px` / `12px` | 控件 / 卡片 / 浮层圆角 |
 
-壳层网格：`.workbench` = `grid-template-rows: var(--wb-top-h) 1fr`，浮层（设置抽屉、菜单、确认框）必须是 `.workbench` 的**兄弟节点**，不能当 grid 子项。
+壳层网格：`.workbench` = `grid-template-rows: var(--wb-top-h) 1fr`，浮层（设置抽屉、菜单、确认框）走 Radix Portal 到 `document.body`，**不是** grid 子项。
 
 ---
 
 ## 字体与数字
 
-- UI 字体栈不变：`--apple-font-stack`（系统 SF/Segoe 系）
-- **等宽数字**：`--wb-font-mono`（`ui-monospace, SF Mono, Cascadia Code, Consolas…`）+ `tabular-nums`，用于：时间码、`#` 序号、Tokens 计数、百分比、进度标签
-- 字号节奏：标题栏/正文 13px，辅助 12.5px，标签/表头 10.5–11.5px（表头加大写 + 字距）
-
----
-
-## 圆角
-
-| Token | 值 | 用途 |
-|-------|-----|------|
-| `--wb-radius-ctl` | `6px` | 工具钮、小输入 |
-| `--wb-radius-panel` | `8px` | 列表项、任务行 |
-| `--apple-radius-control` / `-button` | `7px` | 表单输入 / 按钮 |
-| `--apple-radius-card` | `10px` | 卡片 |
-| `--apple-radius-card-large` | `12px` | 弹窗/抽屉 |
-| `--apple-radius-pill` | `999px` | badge / chip / 状态点 |
+- UI 字体栈：`--apple-font-stack`（`ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`）
+- **等宽数字**：`--wb-font-mono` + `tabular-nums`，用于时间码、`#` 序号、Tokens 计数、百分比、进度标签
+- 字号节奏：标题栏/正文 13px，辅助 12.5px，标签/表头 10.5–11.5px
 
 ---
 
 ## 关键组件语言
 
-- **主导航**：标题栏正中 `.wb-seg.wb-seg-nav` 分段控件；active 段 = 内容面凸起 + 发丝边（灰壳上的白片）
-- **侧栏任务行**：选中 = `--wb-panel` 白块凸起 + 内嵌发丝边 + 左 2px 品牌色条；hover = `--wb-panel-2`
-- **字幕网格**：表头 10.5px 大写 + 底部发丝线；行间 1px 发丝分隔，无卡片、无大留白；时间码 mono 11.5px；编辑中行 = brand soft 底 + 左 2px brand 条
-- **空工作区**：居中虚线拖放面板 + brand-soft 图标方块 + 主/次 CTA + `kbd` 键帽
-- **弹窗/抽屉**：`--wb-panel` 底、`--apple-radius-card-large` 圆角；遮罩 `bg-black/40 backdrop-blur-sm`
+- **主导航**：标题栏正中 `.wb-seg.wb-seg-nav` 分段控件；active 段 = 内容面凸起 + 发丝边
+- **侧栏任务行**：选中 = `--wb-panel` 白块凸起 + 内嵌发丝边；hover = `--wb-panel-2`；阶段 chip 用 `Badge`，进度用 `Progress`
+- **字幕网格**：表头大写 + 底部发丝线；行间 1px 分隔；时间码 mono 11.5px；语言/筛选/热词用 Radix `Select`
+- **空工作区**：居中拖放面板 + 主/次 CTA + `kbd` 键帽；空态、加载态、错误态都要有明确文案
+- **浮层**：Radix `Dialog` / `Sheet` / `AlertDialog`，遮罩 `bg-black/50`（无 blur），层级 Dialog/Sheet `2300/2301`、AlertDialog `2400/2401`、菜单/Select `2500`（导出菜单显式 `10000`）；`ConfirmDialog` 默认焦点在取消按钮
+- **动效**：portal 浮层用 `tailwindcss-animate` 的 `data-[state]` 动画；仍保留 framer-motion 的局部（字幕编辑器模态、折叠面板）统一走 `useReducedMotion`
 
 ---
 
 ## 按钮
 
-优先 `import { Button } from '@/components/ui'`，或等价 class：
+统一 `import { Button, IconButton, buttonVariants } from '@/components/ui'`，基于 `class-variance-authority`：
 
-| variant | class | 用途 |
-|---------|-------|------|
-| `primary` | `.apple-button` | 页面/弹窗 **主操作**（蓝实心） |
-| `secondary` | `+ .apple-button-secondary` | 测试、导入、次要 |
-| `ghost` | `+ .apple-button-ghost` | 取消 |
-| `danger` | `+ .apple-button-danger` | 清空、删除（红字/描边向，非大红实心） |
-| icon-only | `.apple-icon-button` / `iconOnly` | 关闭等 |
+| variant | 用途 |
+|---------|------|
+| `default` | 页面/弹窗主操作（中性实心） |
+| `secondary` | 测试、导入、次要 |
+| `outline` | 次级框钮、取消、工具条 |
+| `ghost` | 最低权重文本按钮 |
+| `destructive` | 清空、删除（危险实心） |
+| `link` | 内联链接式动作 |
 
-壳层工具钮用 `.wb-tool` / `.wb-nav-btn`（图标变体 `.wb-nav-btn-icon`），侧栏用 `.wb-proj-*` 族。  
-**动效**：颜色/阴影变化为主；工作台 CTA 避免夸张 `scale`。
+尺寸：`default` `h-9`、`sm` `h-8`、`lg` `h-10`、`icon` `size-9`；`IconButton` 必须传 `label`（同时作为 `aria-label` 与 `title`）。壳层遗留 `.wb-tool` / `.wb-nav-btn`、侧栏 `.wb-proj-*` 仍可用，但新代码优先 Button primitive。
+**动效**：颜色/阴影变化为主，避免夸张 `scale`。
 
 ---
 
-## 滚动条与焦点（全局，`src/index.css`）
+## 滚动条与焦点（见 `src/index.css`）
 
-- `*::-webkit-scrollbar`：10px 槽、thumb `var(--wb-scroll)`、2px transparent border + `padding-box` 内缩
-- Firefox：`* { scrollbar-width: thin; scrollbar-color: var(--wb-scroll) transparent }`
-- `::selection`：品牌 20% 浅底
-- `.workbench :focus-visible`：2px brand 环；input/textarea/select 自带 ring，不叠加
+- `.workbench` / `.m-shell`：`::-webkit-scrollbar` 8px，thumb `var(--wb-scroll)` + 2px transparent border + `background-clip: padding-box`
+- Firefox：`.workbench` / `.m-shell` 使用 `scrollbar-width: thin`
+- `::selection`：`color-mix(in srgb, var(--apple-blue, #0071e3) 20%, transparent)`，其中 `--apple-blue` 现为中性前景色
+- 带 `data-slot` 的 shadcn 控件用 Tailwind `focus-visible:ring`；遗留控件在 `.workbench` / `.m-shell` 下用 2px `outline: var(--wb-brand)`
 
 ---
 
 ## 组件入口
 
 ```
-src/components/ui/Button.tsx
-src/components/ui/Input.tsx
+src/components/ui/Button.tsx / Input.tsx / Textarea.tsx / Label.tsx
+src/components/ui/Dialog.tsx / Sheet.tsx / AlertDialog.tsx / DropdownMenu.tsx / Select.tsx
 src/components/ui/index.ts
-src/apple-style.css      // apple tokens + .apple-button / .apple-input
-src/workbench.css        // --wb-* 壳层 + 暗色 + 编辑器 se-*
-src/mobile.css           // 移动壳（同一套 --wb-* token）
-src/index.css            // 滚动条 / 选中色 / 焦点环全局基底
+src/components/common/ProviderIcon.tsx   // Lobe 品牌图 + Remix fallback
+src/theme/palette.css                    // 遗留 token → 语义 token 映射
+src/index.css                            // 语义 token / 滚动条 / 选中色 / 焦点环
+src/workbench.css                        // --wb-* 壳层 + 编辑器 se-*
+src/mobile.css                           // 移动壳
+tailwind.config.js                       // 语义色 / 圆角 / tailwindcss-animate
 ```
 
 ---
 
 ## 检查清单（PR 自检）
 
-- [ ] 新界面是否落在三层结构里（壳 `--wb-bg` / 内容 `--wb-panel` / 凹槽 `--wb-panel-2`），而不是发明新底色？
-- [ ] 工作台主 CTA 是否仍是品牌蓝？成功绿是否只用于完成态？
+- [ ] 新界面是否复用语义 token（`bg-background` / `bg-card` / `bg-popover`），而不是发明新底色？
+- [ ] 主 CTA 是否用 `Button default` 或 `bg-primary`，危险动作是否用 `destructive`？
 - [ ] 数字（时间/计数/百分比）是否用了 `--wb-font-mono` + `tabular-nums`？
-- [ ] 是否引入了新硬编码色（尤其暗色覆盖块）？有理由吗？
-- [ ] 滚动条是否保持细条（10px / thin）？
-- [ ] 暗色下正文、边框、主色是否可读？层级是否仍是「壳暗、内容亮」？
-- [ ] 密度是否对齐客户端（行高/内边距不过度留白）？
+- [ ] 是否引入新硬编码色？有理由吗？
+- [ ] 弹层是否走 Radix Portal、有可读标题与正确层级，Esc/焦点行为是否正常？
+- [ ] Loading / Empty / Error / Disabled 四态是否齐全？
+- [ ] 暗色下正文、边框、主色是否可读？
 - [ ] 业务逻辑是否落在 service，而不是堆进组件或 config store？

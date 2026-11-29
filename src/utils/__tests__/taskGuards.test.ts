@@ -6,6 +6,7 @@ import {
   resolveFullPathGuard,
   isMediaImportFileName,
   needsTranscriptionWork,
+  needsTranslationWork,
 } from '../taskGuards';
 import type { FilePhases } from '@/types';
 
@@ -45,6 +46,18 @@ describe('taskGuards', () => {
     ).toBeNull();
   });
 
+
+  it('needsTranslationWork checks phase and translated entry counts', () => {
+    const phases: FilePhases = {
+      workflow: 'translate',
+      converting: { status: 'completed', progress: 100, tokens: 0 },
+      transcribing: { status: 'completed', progress: 100, tokens: 0 },
+      translating: { status: 'completed', progress: 100, tokens: 0 },
+    };
+    expect(needsTranslationWork({ phases, entryCount: 2, translatedCount: 2 })).toBe(false);
+    expect(needsTranslationWork({ phases, entryCount: 2, translatedCount: 1 })).toBe(true);
+    expect(needsTranslationWork({ phases: { ...phases, translating: { ...phases.translating, status: 'failed' } }, entryCount: 2, translatedCount: 2 })).toBe(true);
+  });
 
   it('isTranscriptionApiConfigured / isMediaImportFileName', () => {
     expect(isTranscriptionApiConfigured('  sk  ')).toBe(true);

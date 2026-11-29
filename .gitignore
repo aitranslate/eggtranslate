@@ -10,7 +10,7 @@ node_modules
 /.claude
 /.superpowers
 claude.md
-# agent-browser E2E
+# browse E2E
 /e2e/output/
 /e2e/.env.e2e
 # 本地一次性探针，勿提交

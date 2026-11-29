@@ -12,6 +12,7 @@ import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { enqueueTask, enqueueAllUncompleted } from '@/services/queueService';
 import {
   needsTranscriptionWork,
+  needsTranslationWork,
   shouldGuardTranscriptionStart,
   shouldGuardTranslationStart,
 } from '@/utils/taskGuards';
@@ -31,6 +32,8 @@ function openTranscriptionSetup(): false {
 }
 
 export function startTranslateTask(fileId: string): boolean {
+  const file = useFilesStore.getState().getFile(fileId);
+  if (file && !needsTranslationWork(file)) return false;
   const isConfigured = useTranslationConfigStore.getState().isConfigured;
   if (shouldGuardTranslationStart(isConfigured, 'translate')) {
     return openTranslationSetup();
@@ -43,7 +46,8 @@ export function startTranslateTask(fileId: string): boolean {
 export function startFullTask(fileId: string): boolean {
   const file = useFilesStore.getState().getFile(fileId);
   const needsTranscription = !file || needsTranscriptionWork(file);
-  const needsTranslation = !file || file.phases.translating.status !== 'completed';
+  const needsTranslation = !file || needsTranslationWork(file);
+  if (file && !needsTranscription && !needsTranslation) return false;
 
   if (needsTranscription && shouldGuardTranscriptionStart(useTranscriptionStore.getState().apiKeys, 'full')) {
     return openTranscriptionSetup();
@@ -53,7 +57,7 @@ export function startFullTask(fileId: string): boolean {
   }
 
   useFilesStore.getState().setWorkflow(fileId, 'full');
-  enqueueTask(fileId, { allowCompleted: true });
+  enqueueTask(fileId);
   return true;
 }
 
@@ -82,7 +86,7 @@ export function startAllUncompleted(): boolean {
   }
 
   const needsTranslation = files.some((f) => {
-    if (f.phases.translating.status === 'completed') return false;
+    if (!needsTranslationWork(f)) return false;
     const isAv = f.fileType === 'audio' || f.fileType === 'video';
     if (isAv && needsTranscriptionWork(f)) {
       return true;

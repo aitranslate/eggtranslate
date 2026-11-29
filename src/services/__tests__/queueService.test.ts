@@ -93,15 +93,17 @@ describe('queueService', () => {
     expect(useQueueStore.getState().taskQueue).toEqual([fid('t1')]);
   });
 
-  it('enqueueTask skips completed tasks by default', () => {
+  it('enqueueTask skips completed tasks', () => {
     useFilesStore.setState({ tasks: [makeFile('t1', true)] });
     enqueueTask(fid('t1'));
     expect(useQueueStore.getState().taskQueue).toEqual([]);
   });
 
-  it('enqueueTask can explicitly queue a completed task for an idempotent pass-through', () => {
-    useFilesStore.setState({ tasks: [makeFile('t1', true)] });
-    enqueueTask(fid('t1'), { allowCompleted: true });
+  it('enqueueTask queues a completed phase with untranslated entries', () => {
+    useFilesStore.setState({
+      tasks: [{ ...makeFile('t1', true), entryCount: 2, translatedCount: 1 }],
+    });
+    enqueueTask(fid('t1'));
     expect(useQueueStore.getState().taskQueue).toEqual([fid('t1')]);
   });
 

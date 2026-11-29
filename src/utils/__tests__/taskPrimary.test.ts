@@ -60,10 +60,10 @@ describe('resolveTaskPrimary', () => {
     expect(primary).toMatchObject({ action: 'full', label: '转译', enabled: true });
   });
 
-  it('keeps completed AV tasks on the idempotent 转译 entry', () => {
+  it('keeps AV tasks with unfinished translation entries on the 转译 entry', () => {
     const file = avFile({
       entryCount: 10,
-      translatedCount: 10,
+      translatedCount: 8,
       phases: {
         workflow: 'full',
         converting: { status: 'completed', progress: 100, tokens: 0 },
@@ -75,6 +75,24 @@ describe('resolveTaskPrimary', () => {
       action: 'full',
       label: '转译',
       enabled: true,
+    });
+  });
+
+  it('disables AV tasks only when phases and translated entries are done', () => {
+    const file = avFile({
+      entryCount: 10,
+      translatedCount: 10,
+      phases: {
+        workflow: 'full',
+        converting: { status: 'completed', progress: 100, tokens: 0 },
+        transcribing: { status: 'completed', progress: 100, tokens: 0 },
+        translating: { status: 'completed', progress: 100, tokens: 0 },
+      },
+    });
+    expect(resolveTaskPrimary(file, { isQueued: false, isBusy: false })).toMatchObject({
+      action: 'idle',
+      label: '已完成',
+      enabled: false,
     });
   });
 

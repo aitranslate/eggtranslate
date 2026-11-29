@@ -1,15 +1,16 @@
 /**
- * Start / stop Vite for E2E (bound to 127.0.0.1 for Windows + agent-browser).
+ * Start / stop Vite for E2E (bound to 127.0.0.1 for Windows + browse).
  */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { assertIsolatedE2EOrigin, getE2EPort } from './app-state.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
 
 function getPort() {
-  return Number(process.env.E2E_PORT || 5173);
+  return getE2EPort();
 }
 
 export function getBaseUrl() {
@@ -34,6 +35,11 @@ async function waitForUrl(url, { timeoutMs = 60000, intervalMs = 400 } = {}) {
 export async function ensureServer() {
   const baseUrl = getBaseUrl();
   const port = getPort();
+  assertIsolatedE2EOrigin(baseUrl);
+
+  if (process.env.E2E_BASE_URL && process.env.E2E_SKIP_SERVER !== '1') {
+    throw new Error('E2E_BASE_URL requires E2E_SKIP_SERVER=1; the runner will not start a server for a custom URL.');
+  }
 
   if (process.env.E2E_SKIP_SERVER === '1') {
     const ok = await waitForUrl(baseUrl, { timeoutMs: 5000 });
@@ -42,17 +48,25 @@ export async function ensureServer() {
   }
 
   if (await waitForUrl(baseUrl, { timeoutMs: 1500, intervalMs: 300 })) {
-    return { baseUrl, child: null, started: false };
+    throw new Error(
+      `E2E port ${port} is already in use. Stop the existing process or set E2E_SKIP_SERVER=1 to reuse it intentionally.`
+    );
   }
 
   const child = spawn(
-    process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    ['exec', 'vite', '--host', '127.0.0.1', '--port', String(port)],
+    process.execPath,
+    [
+      path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js'),
+      '--host',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--strictPort',
+    ],
     {
       cwd: ROOT,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, BROWSER: 'none' },
-      shell: true,
       windowsHide: true,
     }
   );
@@ -67,15 +81,7 @@ export async function ensureServer() {
 
   const ok = await waitForUrl(baseUrl, { timeoutMs: 60000 });
   if (!ok) {
-    try {
-      if (process.platform === 'win32') {
-        spawn('taskkill', ['/pid', String(child.pid), '/f', '/t'], { shell: true });
-      } else {
-        child.kill('SIGTERM');
-      }
-    } catch {
-      /* ignore */
-    }
+    child.kill('SIGTERM');
     throw new Error(`Vite failed to start on ${baseUrl}\n${log.slice(-1500)}`);
   }
 
@@ -84,13 +90,5 @@ export async function ensureServer() {
 
 export function stopServer(child) {
   if (!child || child.killed) return;
-  try {
-    if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(child.pid), '/f', '/t'], { shell: true });
-    } else {
-      child.kill('SIGTERM');
-    }
-  } catch {
-    /* ignore */
-  }
+  child.kill('SIGTERM');
 }

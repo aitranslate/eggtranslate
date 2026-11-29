@@ -104,7 +104,7 @@ describe('startTask guards', () => {
     expect(enqueueTask).toHaveBeenCalled();
   });
 
-  it('startFullTask allows an idempotent pass-through for completed AV tasks', () => {
+  it('startFullTask does not enqueue completed AV tasks', () => {
     useFilesStore.setState({
       tasks: [{
         taskId: 'av-done',
@@ -125,11 +125,11 @@ describe('startTask guards', () => {
       }] as never,
     });
 
-    expect(startFullTask('file_av-done')).toBe(true);
-    expect(enqueueTask).toHaveBeenCalledWith('file_av-done', { allowCompleted: true });
+    expect(startFullTask('file_av-done')).toBe(false);
+    expect(enqueueTask).not.toHaveBeenCalled();
   });
 
-  it('startFullTask only guards unfinished phases', () => {
+  it('startFullTask guards translation when the phase is completed but entries are missing', () => {
     useFilesStore.setState({
       tasks: [{
         taskId: 'av-pending',
@@ -145,7 +145,7 @@ describe('startTask guards', () => {
           workflow: 'full',
           converting: { status: 'completed', progress: 100, tokens: 0 },
           transcribing: { status: 'completed', progress: 100, tokens: 0 },
-          translating: { status: 'upcoming', progress: 0, tokens: 0 },
+          translating: { status: 'completed', progress: 100, tokens: 0 },
         },
       }] as never,
     });
@@ -157,7 +157,33 @@ describe('startTask guards', () => {
 
     useTranslationConfigStore.setState({ isConfigured: true });
     expect(startFullTask('file_av-pending')).toBe(true);
-    expect(enqueueTask).toHaveBeenCalledWith('file_av-pending', { allowCompleted: true });
+    expect(enqueueTask).toHaveBeenCalledWith('file_av-pending');
+  });
+
+  it('startTranslateTask does not enqueue a fully completed task', () => {
+    useTranslationConfigStore.setState({ isConfigured: true });
+    useFilesStore.setState({
+      tasks: [{
+        taskId: 'srt-done',
+        subtitle_filename: 'done.srt',
+        subtitle_entries: [],
+        fileType: 'srt',
+        fileSize: 1,
+        selectedKeytermGroupId: null,
+        entryCount: 1,
+        translatedCount: 1,
+        index: 0,
+        phases: {
+          workflow: 'translate',
+          converting: { status: 'completed', progress: 100, tokens: 0 },
+          transcribing: { status: 'completed', progress: 100, tokens: 0 },
+          translating: { status: 'completed', progress: 100, tokens: 0 },
+        },
+      }] as never,
+    });
+
+    expect(startTranslateTask('file_srt-done')).toBe(false);
+    expect(enqueueTask).not.toHaveBeenCalled();
   });
 
   it('startAllUncompleted guards transcription when AV pending', () => {
@@ -234,7 +260,7 @@ describe('startTask guards', () => {
       },
     });
     expect(startPrimaryForFile(av)).toBe(true);
-    expect(enqueueTask).toHaveBeenCalledWith('av1', { allowCompleted: true });
+    expect(enqueueTask).toHaveBeenCalledWith('av1');
 
     vi.mocked(enqueueTask).mockClear();
     const srt = meta({ id: 's1', taskId: 's1', fileType: 'srt' });
@@ -258,6 +284,6 @@ describe('startTask guards', () => {
       },
     });
     expect(startPrimaryForFile(av)).toBe(true);
-    expect(enqueueTask).toHaveBeenCalledWith('av-fail', { allowCompleted: true });
+    expect(enqueueTask).toHaveBeenCalledWith('av-fail');
   });
 });

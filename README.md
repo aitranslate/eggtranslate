@@ -129,14 +129,13 @@
 pnpm install
 pnpm dev                 # http://127.0.0.1:5173
 pnpm test                # 单元测试 (vitest)
-pnpm test:e2e            # agent-browser 冒烟（桌面 1440 + 移动 390）
+pnpm test:e2e            # browse 冒烟（桌面 1440 + 移动 390）
 pnpm test:e2e:mobile     # 仅移动端冒烟
 pnpm test:e2e:live       # 含真实 LLM（需 e2e/.env.e2e）
 pnpm test:e2e:live-full  # 完整 live 素材 + LLM
 ```
 
-本机已全局安装 `agent-browser` 时，直接 `pnpm test:e2e` 即可，无需再装。  
-仅在新环境或提示找不到命令时执行：`pnpm test:e2e:install`。
+本机 `browse` 扩展已连接时，直接 `pnpm test:e2e` 即可；可用 `BROWSE_BIN` 指定可执行文件。
 
 说明见 [`e2e/README.md`](e2e/README.md)。
 

@@ -904,7 +904,7 @@ export const useSelectedFile = () => {
   return useMemo(() => (task ? convertTaskToMetadata(task) : null), [task]);
 };
 
-/** DEV：agent-browser 读取选中文件 */
+/** DEV：e2e 读取选中文件 */
 if (import.meta.env.DEV && typeof window !== "undefined") {
   (window as unknown as { __eggFilesStore?: typeof useFilesStore }).__eggFilesStore =
     useFilesStore;

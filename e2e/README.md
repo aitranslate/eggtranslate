@@ -1,6 +1,6 @@
-# agent-browser E2E
+# browse E2E
 
-端到端 UI 测试（基于 [agent-browser](https://github.com/vercel-labs/agent-browser)）。**本机已装好 agent-browser 后，改完代码直接跑命令即可**，不必重复安装。
+端到端 UI 测试通过本机 `browse` CLI/扩展驱动真实浏览器。代码在 `~/.pi/agent/mcp.json` 注册；CLI 默认从 `browse` 或 `~/.local/bin/browse.exe` 解析，也可用 `BROWSE_BIN` 指定。
 
 ## 日常命令
 
@@ -41,10 +41,10 @@ E2E_LLM_MODEL=mistral-small-latest
 
 ## 产物
 
-- `e2e/output/report.txt` — 通过/失败清单（桌面 + 移动）  
-- `e2e/output/01-*.png` … — 桌面逐步截图  
-- `e2e/output/m-*.png` — 移动端截图  
-- `e2e/output/mobile-report.txt` — 仅 `test:e2e:mobile` 时写入  
+- `e2e/output/report.txt` — 通过/失败清单（桌面 + 移动）
+- `e2e/output/01-*.png` … — 桌面逐步截图
+- `e2e/output/m-*.png` — 移动端截图
+- `e2e/output/mobile-report.txt` — 仅 `test:e2e:mobile` 时写入
 
 `e2e/output/` 已 gitignore。
 
@@ -52,33 +52,28 @@ E2E_LLM_MODEL=mistral-small-latest
 
 | 项 | 行为 |
 |---|---|
-| 开发服务器 | 若 `127.0.0.1:5173` 未启动会自动 `vite --host 127.0.0.1` |
-| 已有 dev server | 复用；或 `E2E_SKIP_SERVER=1` 强制不启动 |
+| 开发服务器 | 默认在独立 `127.0.0.1:5174` 启动 Vite，与日常 `pnpm dev` 的 `5173` 隔离 |
+| 已有 dev server | 默认不复用；`E2E_SKIP_SERVER=1` 可显式复用隔离 origin 上的服务 |
+| 自定义 origin | 需同时设置 `E2E_BASE_URL`、`E2E_SKIP_SERVER=1`、`E2E_ALLOW_DESTRUCTIVE=1`，否则拒绝清理 |
 | Windows | 绑定 `127.0.0.1`（避免纯 IPv6 导致白屏） |
-| 会话名 | `eggtranslate-e2e`（与手动浏览器隔离） |
+| 浏览器会话 | 每个入口创建唯一 tab ID，只关闭自己的 tab，不触碰用户标签页 |
+| 数据清理 | 只删除应用已知的 localStorage key 与 IndexedDB 数据库，结束后再次清理 |
+| Live 凭据 | 仅注入内存 store，并临时阻止 `translation-config-v2` 持久化；结束时恢复并删除 |
+| 可执行文件 | `BROWSE_BIN` / `browse` / `~/.local/bin/browse.exe` |
 
 ## 目录
 
-```
+```text
 e2e/
   run.mjs           # 冒烟入口（桌面 + 移动）
   run-mobile.mjs    # 仅移动端冒烟
   run-live.mjs      # 完整 live 入口
-  lib/              # agent-browser / server / report / mobile-smoke
+  lib/              # browse / app-state / server / report / mobile-smoke
   fixtures/         # 提交进仓库的小字幕等
   output/           # 运行产物（忽略）
   .env.example
 ```
 
-## 前置（仅新环境 / 命令找不到时）
+运行前确保浏览器扩展已连接：`browse status --json` 中 `connected` 与 `extension.connected` 均为 `true`。
 
-若终端里已有 `agent-browser`（例如你已经 `npm install -g agent-browser`），**跳过本节**。
-
-新机器或报 `agent-browser not found` 时再装一次：
-
-```bash
-pnpm test:e2e:install
-# 或: npm install -g agent-browser && agent-browser install
-```
-
-`agent-browser install` 是下载 Chromium，不是装 npm 包本身。
+E2E 会真实操作浏览器中的应用数据，因此默认使用独立 origin `http://127.0.0.1:5174`。不要指向日常开发 origin；确需自定义地址时必须显式设置 `E2E_ALLOW_DESTRUCTIVE=1`。
