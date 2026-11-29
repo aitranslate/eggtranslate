@@ -1,14 +1,25 @@
 import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useTermsStore } from '@/stores/termsStore';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { collapseMotion, overlayPanelMotion } from '@/motion';
-import { Plus, Trash2, X, Upload, Download, Search } from 'lucide-react';
+import { collapseMotion } from '@/motion';
+import { RiAddLine, RiDeleteBinLine, RiCloseLine, RiUploadLine, RiDownloadLine, RiSearchLine } from '@remixicon/react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from './ConfirmDialog';
 import { downloadTextFile } from '@/utils/fileExport';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { playAppSound } from '@/utils/appSound';
-import { Button } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Input,
+  Textarea,
+} from '@/components/ui';
 import type { Term } from '@/types';
 
 /** 内联输入按内容伸缩的最小宽度（字符数） */
@@ -67,7 +78,6 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
   const { handleError } = useErrorHandler();
   const reduceMotion = useReducedMotion();
   const importCollapse = collapseMotion(reduceMotion);
-  const modalPanel = overlayPanelMotion(reduceMotion);
 
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editOriginal, setEditOriginal] = useState('');
@@ -123,7 +133,7 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
     notes: '',
   });
   const skipBlurSaveRef = useRef(false);
-  const editOriginalRef = useRef<HTMLInputElement>(null);
+  const editOriginalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     editDraftRef.current = {
@@ -136,7 +146,7 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
 
   useEffect(() => {
     if (editingIndex === null) return;
-    const el = editOriginalRef.current;
+    const el = editOriginalRef.current?.querySelector('input');
     if (!el) return;
     el.focus();
     const len = el.value.length;
@@ -304,43 +314,52 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
 
   const body = (
     <>
-      <div className={variant === 'panel' ? 'wb-panel-header' : 'flex items-center justify-between mb-6'}>
-        <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className={variant === 'panel' ? 'wb-panel-title' : 'apple-heading-medium'}>
-            术语
-          </h2>
-          <span className="wb-panel-chip">{terms.length}</span>
+      <div className={variant === 'panel' ? 'wb-panel-header' : 'flex items-center justify-between gap-4 border-b pb-4'}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {variant === 'modal' ? (
+            <DialogTitle asChild>
+              <h2 className="text-base font-semibold tracking-tight">术语</h2>
+            </DialogTitle>
+          ) : (
+            <h2 className="wb-panel-title">术语</h2>
+          )}
+          <Badge variant="secondary" className="wb-panel-chip rounded-md px-1.5 py-0 text-xs tabular-nums">
+            {terms.length}
+          </Badge>
         </div>
         {variant === 'modal' && onClose && (
-          <Button variant="ghost" size="sm" onClick={onClose}>关闭</Button>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" size="sm">关闭</Button>
+          </DialogClose>
         )}
       </div>
 
-      <div className={variant === 'panel' ? 'wb-panel-body is-sheet' : 'space-y-4 flex-1 overflow-y-auto'}>
-        <div className="wb-glossary-shell flex-1 min-h-0">
-          <div className="wb-glossary-toolbar">
-            <div className="wb-search">
-              <Search />
-              <input
+      <div className={variant === 'panel' ? 'wb-panel-body is-sheet' : 'flex-1 overflow-hidden'}>
+        <Card className="wb-glossary-shell min-h-0 flex-1 gap-0 overflow-hidden rounded-lg border-border bg-card py-0 shadow-none">
+          <div className="wb-glossary-toolbar gap-2 px-4 py-3">
+            <div className="wb-search min-w-40 max-w-sm">
+              <RiSearchLine size={14} aria-hidden />
+              <Input
                 type="text"
                 placeholder="搜索词条…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-8 rounded-md border-input bg-background pl-8 text-sm shadow-none focus-visible:ring-1"
               />
             </div>
-            <div className="wb-tool-row wb-toolbar-end">
-              <button type="button" className="wb-tool" onClick={() => setShowImport(!showImport)}>
-                <Upload className="h-3.5 w-3.5" />
+            <div className="wb-tool-row wb-toolbar-end gap-1.5">
+              <Button type="button" variant="outline" size="sm" className="wb-tool" onClick={() => setShowImport(!showImport)}>
+                <RiUploadLine size={14} className="h-3.5 w-3.5" />
                 导入
-              </button>
-              <button type="button" className="wb-tool" onClick={onExport} disabled={terms.length === 0}>
-                <Download className="h-3.5 w-3.5" />
+              </Button>
+              <Button type="button" variant="outline" size="sm" className="wb-tool" onClick={onExport} disabled={terms.length === 0}>
+                <RiDownloadLine size={14} className="h-3.5 w-3.5" />
                 导出
-              </button>
-              <button type="button" className="wb-tool danger" onClick={onClearAll} disabled={terms.length === 0}>
-                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+              <Button type="button" variant="ghost" size="sm" className="wb-tool danger text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={onClearAll} disabled={terms.length === 0}>
+                <RiDeleteBinLine size={14} className="h-3.5 w-3.5" />
                 清空
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -348,74 +367,74 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
             {showImport && (
               <motion.div
                 {...importCollapse}
-                className="overflow-hidden border-b border-[var(--wb-border)]"
+                className="overflow-hidden border-b border-border"
               >
-                <div className="p-3 space-y-2 bg-[var(--wb-panel-2)]">
-                  <textarea
+                <div className="space-y-2.5 bg-muted/40 p-4">
+                  <Textarea
                     placeholder={'每行一条：原文: 译文 [备注]\n例：LLM: 大语言模型 [技术]'}
                     value={importText}
                     onChange={(e) => setImportText(e.target.value)}
                     rows={4}
-                    className="apple-input wb-import-area w-full"
+                    className="wb-import-area w-full resize-y border-input bg-background text-sm shadow-none focus-visible:ring-1"
                   />
-                  <div className="wb-tool-row">
-                    <button type="button" className="wb-tool primary" onClick={onImport}>确认导入</button>
-                    <button type="button" className="wb-tool" onClick={() => setShowImport(false)}>取消</button>
+                  <div className="wb-tool-row gap-2">
+                    <Button type="button" size="sm" className="wb-tool primary" onClick={onImport}>确认导入</Button>
+                    <Button type="button" variant="outline" size="sm" className="wb-tool" onClick={() => setShowImport(false)}>取消</Button>
                   </div>
                 </div>
               </motion.div>
             )}
           </AnimatePresence>
 
-          <div className="wb-glossary-add">
-            <input
-              className="wb-glossary-field"
+          <div className="wb-glossary-add gap-2 border-border px-4 py-3">
+            <Input
+              className="wb-glossary-field h-8 rounded-md border-input bg-background px-2.5 text-sm shadow-none focus-visible:ring-1"
               placeholder="原文"
               value={newOriginal}
               onChange={(e) => setNewOriginal(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && onAddTerm()}
               aria-label="原文"
             />
-            <input
-              className="wb-glossary-field"
+            <Input
+              className="wb-glossary-field h-8 rounded-md border-input bg-background px-2.5 text-sm shadow-none focus-visible:ring-1"
               placeholder="译文"
               value={newTranslation}
               onChange={(e) => setNewTranslation(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && onAddTerm()}
               aria-label="译文"
             />
-            <input
-              className="wb-glossary-field"
+            <Input
+              className="wb-glossary-field h-8 rounded-md border-input bg-background px-2.5 text-sm shadow-none focus-visible:ring-1"
               placeholder="备注（可选）"
               value={newNotes}
               onChange={(e) => setNewNotes(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && onAddTerm()}
               aria-label="备注（可选）"
             />
-            <button type="button" className="wb-tool wb-glossary-add-btn" onClick={onAddTerm}>
-              <Plus className="h-3.5 w-3.5" />
+            <Button type="button" size="sm" className="wb-tool wb-glossary-add-btn" onClick={onAddTerm}>
+              <RiAddLine size={14} className="h-3.5 w-3.5" />
               添加
-            </button>
+            </Button>
           </div>
 
           <div className="wb-glossary-scroll">
             {filteredTerms.length === 0 ? (
-              <div className="wb-empty">
+              <div className="wb-empty px-4 py-10 text-sm text-muted-foreground">
                 {searchTerm ? '没有匹配词条' : '暂无术语，在上方添加或导入'}
               </div>
             ) : (
-              <div className="wb-term-cloud" role="list" aria-label="术语标签">
+              <div className="wb-term-cloud gap-2 p-4" role="list" aria-label="术语标签">
                 {filteredTerms.map(({ term, index }) =>
                   editingIndex === index ? (
                     <div
                       key={`edit-${index}`}
-                      className="wb-term-chip is-editing"
+                      className="wb-term-chip is-editing rounded-md border-input bg-muted/40 shadow-none"
                       role="listitem"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <input
-                        ref={editOriginalRef}
-                        className="wb-term-inline wb-term-src"
+                      <div ref={editOriginalRef} className="contents">
+                      <Input
+                        className="wb-term-inline wb-term-src h-auto w-auto rounded-sm border-0 bg-transparent px-0.5 text-[13px] shadow-none focus-visible:ring-1"
                         value={editOriginal}
                         onChange={(e) => setEditOriginal(e.target.value)}
                         onKeyDown={onEditKeyDown}
@@ -425,11 +444,12 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
                         aria-label="原文"
                         spellCheck={false}
                       />
+                      </div>
                       <span className="wb-term-arrow" aria-hidden>
                         →
                       </span>
-                      <input
-                        className="wb-term-inline wb-term-dst"
+                      <Input
+                        className="wb-term-inline wb-term-dst h-auto w-auto rounded-sm border-0 bg-transparent px-0.5 text-[13px] shadow-none focus-visible:ring-1"
                         value={editTranslation}
                         onChange={(e) => setEditTranslation(e.target.value)}
                         onKeyDown={onEditKeyDown}
@@ -439,8 +459,8 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
                         aria-label="译文"
                         spellCheck={false}
                       />
-                      <input
-                        className="wb-term-inline wb-term-note"
+                      <Input
+                        className="wb-term-inline wb-term-note h-auto w-auto rounded-sm border-0 bg-transparent px-1.5 text-[11px] shadow-none focus-visible:ring-1"
                         value={editNotes}
                         onChange={(e) => setEditNotes(e.target.value)}
                         onKeyDown={onEditKeyDown}
@@ -454,7 +474,7 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
                   ) : (
                     <div
                       key={`${term.original}-${index}`}
-                      className="wb-term-chip"
+                      className="wb-term-chip gap-1 rounded-md border-border bg-muted/50 py-0.5 pl-2 pr-1 shadow-none hover:bg-muted"
                       role="listitem"
                       title={
                         term.notes
@@ -462,36 +482,38 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
                           : `${term.original} → ${term.translation}`
                       }
                     >
-                      <button
+                      <Button
                         type="button"
-                        className="wb-term-chip-main"
+                        variant="ghost"
+                        size="sm"
+                        className="wb-term-chip-main h-auto min-w-0 flex-1 justify-start gap-1 rounded-sm px-0 py-0 text-xs font-normal shadow-none hover:bg-transparent"
                         onClick={() => onStartEdit(index)}
                       >
-                        <span className="wb-term-src">{term.original}</span>
-                        <span className="wb-term-arrow" aria-hidden>
+                        <span className="wb-term-src text-[13px] font-medium text-foreground">{term.original}</span>
+                        <span className="wb-term-arrow text-muted-foreground" aria-hidden>
                           →
                         </span>
-                        <span className="wb-term-dst">{term.translation}</span>
+                        <span className="wb-term-dst text-[13px] font-medium text-foreground">{term.translation}</span>
                         {term.notes ? (
-                          <span className="wb-term-note">{term.notes}</span>
+                          <span className="wb-term-note bg-muted px-1.5 text-[11px] text-muted-foreground">{term.notes}</span>
                         ) : null}
-                      </button>
-                      <button
-                        type="button"
-                        className="wb-term-chip-x"
-                        onClick={() => onRemoveTerm(index)}
+                      </Button>
+                      <IconButton
+                        label={`删除 ${term.original}`}
                         title="删除"
-                        aria-label={`删除 ${term.original}`}
+                        size="sm"
+                        className="wb-term-chip-x size-6 rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => onRemoveTerm(index)}
                       >
-                        <X className="h-3 w-3" />
-                      </button>
+                        <RiCloseLine size={12} className="h-3 w-3" />
+                      </IconButton>
                     </div>
                   )
                 )}
               </div>
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </>
   );
@@ -518,14 +540,26 @@ export const TermsManager: React.FC<TermsManagerProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <motion.div
-        {...modalPanel}
-        className="bg-[var(--wb-panel)] text-[var(--wb-text)] shadow-2xl w-full max-w-[680px] rounded-2xl p-5 max-h-[90vh] overflow-hidden flex flex-col"
+    <>
+      <Dialog
+        open={isOpen}
+        modal={!showClearConfirm}
+        onOpenChange={(open) => {
+          if (!open) onClose?.();
+        }}
       >
-        {body}
-      </motion.div>
+        <DialogContent
+          showCloseButton={false}
+          aria-describedby={undefined}
+          onInteractOutside={(event) => {
+            if (showClearConfirm) event.preventDefault();
+          }}
+          className="flex max-h-[90vh] flex-col gap-4 overflow-hidden rounded-xl border-border bg-card p-5 text-card-foreground shadow-lg sm:max-w-[680px]"
+        >
+          {body}
+        </DialogContent>
+      </Dialog>
       {dialog}
-    </div>
+    </>
   );
 };

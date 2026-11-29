@@ -6,15 +6,17 @@
 import { useCallback, useMemo, memo } from 'react';
 import toast from 'react-hot-toast';
 import {
-  FileText,
-  Music,
-  Video,
-  Play,
-  Square,
-  Mic,
-  Trash2,
-  Copy,
-} from 'lucide-react';
+  RiFileTextLine,
+  RiMusicLine,
+  RiVideoLine,
+  RiPlayLine,
+  RiStopLine,
+  RiMicLine,
+  RiLoaderLine,
+  RiDeleteBinLine,
+  RiFileCopyLine,
+  RiArrowDownSLine,
+} from '@remixicon/react';
 import type { SubtitleFileMetadata } from '@/types';
 import { useTranscriptionStore } from '@/stores/transcriptionStore';
 import { useFilesStore } from '@/stores/filesStore';
@@ -30,6 +32,16 @@ import {
   shouldShowTaskErrorDetail,
 } from '@/utils/uxHelpers';
 import { formatFileSize, formatDuration } from '../utils/fileHelpers';
+import { Button, buttonVariants } from '@/components/ui/Button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/DropdownMenu';
+import { IconButton } from '@/components/ui/IconButton';
+import { Progress } from '@/components/ui/Progress';
 
 
 interface SidebarTaskRowProps {
@@ -48,9 +60,9 @@ interface SidebarTaskRowProps {
 }
 
 function TypeIcon({ type }: { type?: SubtitleFileMetadata['fileType'] }) {
-  if (type === 'audio') return <Music className="wb-proj-type-svg" strokeWidth={1.75} />;
-  if (type === 'video') return <Video className="wb-proj-type-svg" strokeWidth={1.75} />;
-  return <FileText className="wb-proj-type-svg" strokeWidth={1.75} />;
+  if (type === 'audio') return <RiMusicLine size={14} className="wb-proj-type-svg" />;
+  if (type === 'video') return <RiVideoLine size={14} className="wb-proj-type-svg" />;
+  return <RiFileTextLine size={14} className="wb-proj-type-svg" />;
 }
 
 const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
@@ -125,6 +137,10 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
     return parts.join(' · ');
   }, [file]);
 
+  const selectedKeytermGroup = keytermGroups.find(
+    (group) => group.id === file.selectedKeytermGroupId
+  );
+
   const handlePrimary = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -152,7 +168,7 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
     <div
       role="button"
       tabIndex={0}
-      className={`wb-proj ${selected ? 'is-selected' : ''} ${isRunning ? 'is-active' : ''} tone-${statusTone}`}
+      className={`wb-proj text-foreground ${selected ? 'is-selected' : ''} ${isRunning ? 'is-active' : ''} tone-${statusTone}`}
       onClick={() => onSelect(file)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -162,15 +178,18 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
       }}
     >
       <div className="wb-proj-row">
-        <div className={`wb-proj-ico type-${file.fileType || 'srt'}`} aria-hidden>
+        <div
+          className={`wb-proj-ico border-border bg-muted text-muted-foreground type-${file.fileType || 'srt'}`}
+          aria-hidden
+        >
           <TypeIcon type={file.fileType} />
         </div>
 
         <div className="wb-proj-body">
-          <div className="wb-proj-title" title={file.name}>
+          <div className="wb-proj-title text-foreground" title={file.name}>
             {file.name}
           </div>
-          <div className="wb-proj-sub">
+          <div className="wb-proj-sub text-muted-foreground">
             {/* 状态交给下方阶段 chip / 进度条，副标题只放元信息 */}
             <span className={`wb-proj-dot tone-${statusTone}`} aria-hidden />
             {metaLine ? <span className="wb-proj-meta">{metaLine}</span> : null}
@@ -182,31 +201,31 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
           <div className="wb-proj-hover-acts">
             <ExportButton
               variant="icon"
-              className="wb-icon-btn is-ghost"
+              className="wb-icon-btn is-ghost !size-8 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
               disabled={(file.entryCount ?? 0) === 0 || isBusy}
               hasTranslation={(file.translatedCount ?? 0) > 0}
               onSelect={(fmt) => onExportFormat(file, fmt)}
             />
-            <button
-              type="button"
-              className="wb-icon-btn is-ghost is-danger"
-              title="删除"
+            <IconButton
+              size="sm"
+              variant="ghost"
+              label="删除"
+              className="wb-icon-btn is-ghost is-danger !size-8 !text-muted-foreground hover:!bg-destructive/10 hover:!text-destructive"
               onClick={() => void onDelete(file)}
             >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
+              <RiDeleteBinLine size={14} className="w-3.5 h-3.5" />
+            </IconButton>
           </div>
         </div>
       </div>
 
       {showRail && (
-        <div className={`wb-proj-rail ${isFailed ? 'fail' : ''}`} title={`${pct}%`}>
-          <i
-            style={{
-              width: `${isFailed ? 100 : Math.max(pct, isRunning || isQueued ? 12 : 0)}%`,
-            }}
-          />
-        </div>
+        <Progress
+          className={`wb-proj-rail !h-[3px] !w-[calc(100%-48px)] !bg-border [&_[data-slot=progress-indicator]]:!bg-foreground ${isFailed ? 'fail' : ''}`}
+          value={isFailed ? 100 : Math.max(pct, isRunning || isQueued ? 12 : 0)}
+          title={`${pct}%`}
+          aria-label={`${file.name}进度`}
+        />
       )}
 
       {/* 有实质错误信息时再展示次要行；笼统「任务失败」不重复 */}
@@ -219,16 +238,16 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
           <span className="wb-proj-error-text" title={failedInfo.message}>
             {failedInfo.message}
           </span>
-          <button
-            type="button"
-            className="wb-proj-error-copy"
+          <IconButton
+            size="sm"
+            variant="ghost"
+            label="复制错误信息"
+            className="wb-proj-error-copy !size-8 !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground"
             data-testid="task-error-copy"
             onClick={(e) => void handleCopyError(e)}
-            title="复制错误信息"
-            aria-label="复制错误信息"
           >
-            <Copy className="w-3 h-3" />
-          </button>
+            <RiFileCopyLine size={12} className="w-3 h-3" />
+          </IconButton>
         </div>
       )}
 
@@ -243,36 +262,77 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
             total={translateCounts.total}
           />
 
-          <div className="wb-proj-toolbar">
+          <div className="wb-proj-toolbar border-border">
             {isAudioVideo && keytermGroups.length > 0 && (
-              <label
-                className="wb-proj-keyterm"
+              <div
+                className="wb-proj-keyterm text-muted-foreground"
                 onClick={(e) => e.stopPropagation()}
               >
                 <span>热词</span>
-                <select
-                  value={file.selectedKeytermGroupId ?? ''}
-                  onChange={(e) =>
-                    setSelectedKeytermGroupId(file.id, e.target.value || null)
-                  }
-                  aria-label="热词分组"
-                >
-                  <option value="">无</option>
-                  {keytermGroups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    className={buttonVariants({
+                      variant: 'outline',
+                      size: 'sm',
+                      className:
+                        'wb-proj-keyterm-trigger !h-7 !w-20 !justify-between !rounded-md !border-border !bg-card !px-2 !text-xs !text-foreground',
+                    })}
+                    aria-label="热词分组"
+                  >
+                    <span className="truncate">
+                      {selectedKeytermGroup?.name ?? '无'}
+                    </span>
+                    <RiArrowDownSLine
+                      size={14}
+                      className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                      aria-hidden
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="start"
+                    className="w-36 border-border bg-popover text-popover-foreground"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <DropdownMenuRadioGroup
+                      value={file.selectedKeytermGroupId ?? 'none'}
+                      onValueChange={(value) =>
+                        setSelectedKeytermGroupId(
+                          file.id,
+                          value === 'none' ? null : value
+                        )
+                      }
+                    >
+                      <DropdownMenuRadioItem
+                        value="none"
+                        className="text-xs"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        无
+                      </DropdownMenuRadioItem>
+                      {keytermGroups.map((group) => (
+                        <DropdownMenuRadioItem
+                          key={group.id}
+                          value={group.id}
+                          className="text-xs"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {group.name}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             )}
 
             <div className="wb-proj-toolbar-spacer" />
 
             {isAudioVideo && (
-              <button
+              <Button
                 type="button"
-                className="wb-proj-tool"
+                variant="outline"
+                size="sm"
+                className="wb-proj-tool !h-7 !gap-1.5 !rounded-md !border-border !bg-card !px-2 !text-xs !text-foreground hover:!bg-accent hover:!text-accent-foreground"
                 disabled={!canTranscribe}
                 title={isTranscribeFailed ? '重新转录' : '仅转录'}
                 onClick={(e) => {
@@ -280,26 +340,29 @@ const SidebarTaskRow: React.FC<SidebarTaskRowProps> = ({
                   void onTranscribe(file.id);
                 }}
               >
-                <Mic className="w-3.5 h-3.5 shrink-0" />
+                <RiMicLine size={14} className="w-3.5 h-3.5 shrink-0" />
                 <span>{transcribeLabel}</span>
-              </button>
+              </Button>
             )}
 
-            <button
+            <Button
               type="button"
-              className={`wb-proj-tool primary ${isQueued ? 'muted' : ''}`}
+              variant="outline"
+              size="sm"
+              className={`wb-proj-tool primary !h-7 !gap-1.5 !rounded-md !border-border !bg-card !px-2 !text-xs !text-foreground hover:!bg-accent hover:!text-accent-foreground ${isQueued ? 'muted' : ''}`}
               disabled={!canRun && !isQueued}
               title={primaryTitle}
               onClick={handlePrimary}
             >
-              {/* 忙时不再转圈：阶段 chip 上已有唯一 spinner */}
-              {isBusy && !isQueued ? null : isQueued ? (
-                <Square className="w-3 h-3" />
+              {isBusy && !isQueued ? (
+                <RiLoaderLine size={14} className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : isQueued ? (
+                <RiStopLine size={12} className="h-3 w-3 shrink-0" />
               ) : (
-                <Play className="w-3.5 h-3.5" />
+                <RiPlayLine size={14} className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>{primaryLabel}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </div>

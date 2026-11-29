@@ -2,9 +2,10 @@
  * 任务阶段 chip。桌面侧栏与移动列表共用文案与状态符号。
  */
 
-import { Loader2 } from 'lucide-react';
+import { RiLoaderLine } from '@remixicon/react';
 import type { FilePhases, ProgressPhase } from '@/types';
 import { formatTaskPhaseChipLabel } from '@/utils/badgeHelper';
+import { Badge } from '@/components/ui/Badge';
 
 interface TaskPhaseChipsProps {
   phases: ProgressPhase[];
@@ -43,10 +44,20 @@ export function TaskPhaseChips({
                   ? `${label}失败：${err}`
                   : `${label}失败`
                 : label;
+        const state = st || 'upcoming';
+        const stateClass =
+          state === 'active'
+            ? 'border-border bg-accent text-accent-foreground'
+            : state === 'failed'
+              ? 'border-destructive/30 bg-transparent text-destructive'
+              : state === 'completed'
+                ? 'border-transparent bg-muted text-muted-foreground'
+                : 'border-transparent bg-muted/60 text-muted-foreground';
         return (
-          <span
+          <Badge
             key={phase}
-            className={`${chipClassName} st-${st || 'upcoming'}`}
+            variant="outline"
+            className={`${chipClassName} st-${state} h-[18px] gap-1 rounded-sm px-1.5 py-0 text-[11.5px] font-medium ${stateClass}`}
             title={title}
           >
             {st === 'completed' ? (
@@ -56,12 +67,12 @@ export function TaskPhaseChips({
                 ×
               </span>
             ) : st === 'active' ? (
-              <Loader2 className={`${chipClassName}-spin`} aria-hidden />
+              <RiLoaderLine size={11} className={`${chipClassName}-spin`} aria-hidden />
             ) : (
               '·'
             )}
             <span>{label}</span>
-          </span>
+          </Badge>
         );
       })}
     </div>

@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo, useRef, memo, useEffect, forward
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { backdropFade, overlayPanelMotion } from '@/motion';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Search, FileText, X, ChevronDown, ChevronUp } from 'lucide-react';
+import { RiSearchLine, RiFileTextLine, RiCloseLine, RiArrowDownSLine, RiArrowUpSLine } from '@remixicon/react';
 import { useShallow } from 'zustand/react/shallow';
 import { SubtitleEntry } from '@/types';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
@@ -31,8 +31,20 @@ import { formatMatchCount, swapLanguages } from '@/utils/uxHelpers';
 import { resolveTaskLanguages } from '@/utils/taskLanguages';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { useTranscriptionStore } from '@/stores/transcriptionStore';
+import {
+  Badge,
+  Button,
+  IconButton,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+} from '@/components/ui';
 
 const EMPTY_ENTRIES: SubtitleEntry[] = [];
+const NO_KEYTERM_GROUP = '__none__';
 /** 桌面虚拟列表行高：与 `.se-row { height: 68px }` 对齐 */
 const ROW_HEIGHT = 68;
 /**
@@ -126,9 +138,11 @@ export const SubtitleDisplayRow = memo(
       <div className="se-row-idx">
         <span>#{index + 1}</span>
       </div>
-      <button
+      <Button
         type="button"
-        className="se-row-time"
+        variant="ghost"
+        size="sm"
+        className="se-row-time h-auto min-h-0 justify-start rounded-sm px-1.5 py-0.5 font-mono text-[11.5px] font-normal leading-[1.3]"
         title={readOnly ? '任务处理中，完成后可编辑' : '编辑开始时间'}
         disabled={readOnly}
         onClick={(e) => {
@@ -137,10 +151,12 @@ export const SubtitleDisplayRow = memo(
         }}
       >
         {entry.startTime}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="se-row-time"
+        variant="ghost"
+        size="sm"
+        className="se-row-time h-auto min-h-0 justify-start rounded-sm px-1.5 py-0.5 font-mono text-[11.5px] font-normal leading-[1.3]"
         title={readOnly ? '任务处理中，完成后可编辑' : '编辑结束时间'}
         disabled={readOnly}
         onClick={(e) => {
@@ -149,7 +165,7 @@ export const SubtitleDisplayRow = memo(
         }}
       >
         {entry.endTime}
-      </button>
+      </Button>
       <div
         className="se-row-src"
         title={entry.text}
@@ -763,62 +779,68 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
   }
 
   const fileChrome = (
-    <div className={variant === 'panel' ? 'wb-editor-toolbar' : 'flex items-center justify-between px-5 py-3 border-b flex-shrink-0'}>
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-        <div
-          className="w-8 h-8 rounded-[8px] flex items-center justify-center flex-shrink-0"
-          style={{ background: 'var(--apple-blue-soft)', color: 'var(--apple-blue)' }}
-        >
-          <FileText className="h-4 w-4" />
+    <div className={variant === 'panel' ? 'wb-editor-toolbar' : 'flex shrink-0 items-center justify-between border-b border-border px-5 py-3'}>
+      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <RiFileTextLine size={16} className="size-4" />
         </div>
         <div className="min-w-0">
-          <div className="font-semibold text-[15px] truncate" title={file?.name || '未知文件'}>
+          <div className="truncate text-[15px] font-semibold text-foreground" title={file?.name || '未知文件'}>
             {file?.name || '未知文件'}
           </div>
-          <div className="text-[13px] text-[var(--wb-text-3)] flex flex-wrap gap-x-2 gap-y-0.5 items-center">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted-foreground">
             <div className="se-lang-pair" data-testid="editor-lang-pair">
-              <select
-                className="se-lang-select"
-                value={sourceSelectValue}
-                onChange={(e) => handleSourceLanguageChange(e.target.value)}
-                title="本任务源语言"
-                aria-label="源语言"
-                data-testid="editor-source-lang"
-              >
-                {LANGUAGE_OPTIONS.map((lang) => (
-                  <option key={`src-${lang.value}`} value={lang.value}>
-                    {lang.label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="se-lang-swap"
+              <Select value={sourceSelectValue} onValueChange={handleSourceLanguageChange}>
+                <SelectTrigger
+                  size="sm"
+                  className="se-lang-select h-7 w-auto max-w-[7.5rem] border-transparent bg-transparent px-1.5 text-xs shadow-none"
+                  title="本任务源语言"
+                  aria-label="源语言"
+                  data-testid="editor-source-lang"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANGUAGE_OPTIONS.map((lang) => (
+                    <SelectItem key={`src-${lang.value}`} value={lang.value}>
+                      {lang.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <IconButton
+                label="交换语言"
+                size="sm"
+                className="se-lang-swap size-6 rounded-md text-xs"
                 onClick={handleSwapLanguages}
                 title="交换本任务源语言与目标语言"
                 aria-label="交换语言"
                 data-testid="editor-lang-swap"
               >
                 ⇄
-              </button>
-              <select
-                className="se-lang-select"
-                value={targetSelectValue}
-                onChange={(e) => handleTargetLanguageChange(e.target.value)}
-                title="本任务目标语言"
-                aria-label="目标语言"
-                data-testid="editor-target-lang"
-              >
-                {LANGUAGE_OPTIONS.map((lang) => (
-                  <option key={`tgt-${lang.value}`} value={lang.value}>
-                    {lang.label}
-                  </option>
-                ))}
-              </select>
+              </IconButton>
+              <Select value={targetSelectValue} onValueChange={handleTargetLanguageChange}>
+                <SelectTrigger
+                  size="sm"
+                  className="se-lang-select h-7 w-auto max-w-[7.5rem] border-transparent bg-transparent px-1.5 text-xs shadow-none"
+                  title="本任务目标语言"
+                  aria-label="目标语言"
+                  data-testid="editor-target-lang"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LANGUAGE_OPTIONS.map((lang) => (
+                    <SelectItem key={`tgt-${lang.value}`} value={lang.value}>
+                      {lang.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <span>·</span>
+            <Separator orientation="vertical" className="mx-0.5 h-3" />
             <span>{translationStats.total} 条</span>
-            <span>·</span>
+            <Separator orientation="vertical" className="mx-0.5 h-3" />
             <span>
               {translationStats.translated}/{translationStats.total} 已译 · {translationStats.percentage}%
             </span>
@@ -826,14 +848,9 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
         </div>
       </div>
       {onClose && variant === 'modal' && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-2 hover:bg-[var(--wb-panel-2)] rounded-full flex-shrink-0"
-          aria-label="关闭"
-        >
-          <X className="h-5 w-5 text-[var(--wb-text-2)]" />
-        </button>
+        <IconButton label="关闭" onClick={onClose} aria-label="关闭" className="size-9 shrink-0 rounded-full">
+          <RiCloseLine size={20} className="size-5" />
+        </IconButton>
       )}
     </div>
   );
@@ -842,7 +859,7 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
     <div className="se-toolbar flex-shrink-0">
       <div className="se-toolbar-filters">
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--wb-text-3)]" />
+          <RiSearchLine size={14} className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
             type="text"
             placeholder="搜索原文 / 译文…"
@@ -851,28 +868,37 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
             className="se-search-input"
           />
         </div>
-        <select
+        <Select
           value={filterType}
-          onChange={(e) => setFilterType(e.target.value as 'all' | 'translated' | 'untranslated')}
-          className="se-filter-select"
+          onValueChange={(value) => setFilterType(value as 'all' | 'translated' | 'untranslated')}
         >
-          <option value="all">全部</option>
-          <option value="translated">已翻译</option>
-          <option value="untranslated">未翻译</option>
-        </select>
+          <SelectTrigger
+            size="sm"
+            className="se-filter-select h-7 w-auto border-input bg-background text-xs shadow-none"
+            aria-label="字幕筛选"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">全部</SelectItem>
+            <SelectItem value="translated">已翻译</SelectItem>
+            <SelectItem value="untranslated">未翻译</SelectItem>
+          </SelectContent>
+        </Select>
         {matchCountLabel && (
-          <span className="se-match-count" data-testid="editor-match-count">
+          <Badge variant="secondary" className="se-match-count border-0 bg-transparent px-0 py-0 text-[11.5px] font-normal text-muted-foreground" data-testid="editor-match-count">
             {matchCountLabel}
-          </span>
+          </Badge>
         )}
       </div>
     </div>
   );
 
   const mobileChromeSummary = (
-    <button
+    <Button
       type="button"
-      className="se-mobile-chrome-summary"
+      variant="ghost"
+      className="se-mobile-chrome-summary h-auto min-h-10 w-full justify-between rounded-none px-3 py-2 text-left text-xs font-normal"
       onClick={() => setMobileChromeOpen((o) => !o)}
       aria-expanded={mobileChromeOpen}
       aria-label={mobileChromeOpen ? '收起文件信息与搜索' : '展开文件信息与搜索'}
@@ -885,12 +911,12 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
       <span className="se-mobile-chrome-summary-hint">
         {mobileChromeOpen ? '收起' : showKeytermSelect ? '语言 · 热词 · 搜索' : '语言 · 搜索'}
         {mobileChromeOpen ? (
-          <ChevronUp className="h-3.5 w-3.5" />
+          <RiArrowUpSLine size={14} className="size-3.5" />
         ) : (
-          <ChevronDown className="h-3.5 w-3.5" />
+          <RiArrowDownSLine size={14} className="size-3.5" />
         )}
       </span>
-    </button>
+    </Button>
   );
 
   const editorBody = (
@@ -904,23 +930,30 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
               {showKeytermSelect && file && (
                 <label className="se-mobile-keyterm">
                   <span>热词</span>
-                  <select
-                    value={file.selectedKeytermGroupId ?? ''}
-                    onChange={(e) =>
-                      setSelectedKeytermGroupId(file.id, e.target.value || null)
+                  <Select
+                    value={file.selectedKeytermGroupId ?? NO_KEYTERM_GROUP}
+                    onValueChange={(value) =>
+                      setSelectedKeytermGroupId(file.id, value === NO_KEYTERM_GROUP ? null : value)
                     }
-                    aria-label="热词分组"
-                    data-testid="editor-keyterm-select"
-                    title={asrDone ? '下次转录才生效' : '本任务热词分组'}
                   >
-                    <option value="">无</option>
-                    {keytermGroups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                  {asrDone ? <span className="se-mobile-keyterm-hint">下次转录才生效</span> : null}
+                    <SelectTrigger
+                      className="h-10 min-w-0 flex-1 border-input bg-background text-sm shadow-none"
+                      aria-label="热词分组"
+                      data-testid="editor-keyterm-select"
+                      title={asrDone ? '下次转录才生效' : '本任务热词分组'}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_KEYTERM_GROUP}>无</SelectItem>
+                      {keytermGroups.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>
+                          {g.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {asrDone ? <span className="se-mobile-keyterm-hint text-muted-foreground">下次转录才生效</span> : null}
                 </label>
               )}
               {searchToolbar}
@@ -999,7 +1032,7 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
 
             {filteredEntries.length === 0 && (
               <div
-                className="text-center py-10 text-[var(--wb-text-3)] text-sm"
+                className="py-10 text-center text-sm text-muted-foreground"
                 data-testid="editor-entries-empty"
               >
                 {entriesLoading || !entriesReady
@@ -1023,11 +1056,11 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
     <AnimatePresence>
       <motion.div
         {...maskMotion}
-        className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
       >
         <motion.div
           {...modalPanel}
-          className="relative bg-[var(--wb-panel)] shadow-2xl rounded-2xl overflow-hidden flex flex-col"
+          className="relative flex flex-col overflow-hidden rounded-2xl border border-border bg-background text-foreground shadow-2xl"
           style={{
             width: 'min(90vw, 1100px)',
             height: 'min(88vh, 760px)',

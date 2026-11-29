@@ -19,15 +19,17 @@ describe('palette single source', () => {
     expect(idxCss).not.toMatch(/@import\s+['"].*palette/);
   });
 
-  it('palette defines neutrals brand and direct wb/apple aliases', () => {
+  it('maps legacy aliases to shadcn semantic tokens', () => {
     const p = read('theme/palette.css');
-    expect(p).toMatch(/--palette-bg:\s*#f0f1f4/);
-    expect(p).toMatch(/--palette-brand:\s*#0071e3/);
-    expect(p).toMatch(/--wb-bg:\s*#f0f1f4/);
-    expect(p).toMatch(/--wb-panel:\s*#ffffff/);
-    expect(p).toMatch(/--apple-blue:\s*#0071e3/);
+    const idx = read('index.css');
+    expect(p).toMatch(/--palette-bg:\s*hsl\(var\(--background\)\)/);
+    expect(p).toMatch(/--palette-brand:\s*hsl\(var\(--foreground\)\)/);
+    expect(p).toMatch(/--wb-bg:\s*hsl\(var\(--background\)\)/);
+    expect(p).toMatch(/--wb-panel:\s*hsl\(var\(--card\)\)/);
+    expect(p).toMatch(/--apple-blue:\s*hsl\(var\(--foreground\)\)/);
     expect(p).toMatch(/html\.dark\s*\{/);
-    expect(p).toMatch(/html\.dark[\s\S]*--wb-bg:\s*#14171c/);
+    expect(idx).toMatch(/--background:\s*0 0% 100%/);
+    expect(idx).toMatch(/\.dark\s*\{[\s\S]*--background:\s*0 0% 3\.9%/);
   });
 
   it('workbench does not re-own color hex scales', () => {

@@ -104,6 +104,62 @@ describe('startTask guards', () => {
     expect(enqueueTask).toHaveBeenCalled();
   });
 
+  it('startFullTask allows an idempotent pass-through for completed AV tasks', () => {
+    useFilesStore.setState({
+      tasks: [{
+        taskId: 'av-done',
+        subtitle_filename: 'done.mp4',
+        subtitle_entries: [],
+        fileType: 'video',
+        fileSize: 1,
+        selectedKeytermGroupId: null,
+        entryCount: 1,
+        translatedCount: 1,
+        index: 0,
+        phases: {
+          workflow: 'full',
+          converting: { status: 'completed', progress: 100, tokens: 0 },
+          transcribing: { status: 'completed', progress: 100, tokens: 0 },
+          translating: { status: 'completed', progress: 100, tokens: 0 },
+        },
+      }] as never,
+    });
+
+    expect(startFullTask('file_av-done')).toBe(true);
+    expect(enqueueTask).toHaveBeenCalledWith('file_av-done', { allowCompleted: true });
+  });
+
+  it('startFullTask only guards unfinished phases', () => {
+    useFilesStore.setState({
+      tasks: [{
+        taskId: 'av-pending',
+        subtitle_filename: 'pending.mp4',
+        subtitle_entries: [],
+        fileType: 'video',
+        fileSize: 1,
+        selectedKeytermGroupId: null,
+        entryCount: 1,
+        translatedCount: 0,
+        index: 0,
+        phases: {
+          workflow: 'full',
+          converting: { status: 'completed', progress: 100, tokens: 0 },
+          transcribing: { status: 'completed', progress: 100, tokens: 0 },
+          translating: { status: 'upcoming', progress: 0, tokens: 0 },
+        },
+      }] as never,
+    });
+    useTranscriptionStore.setState({ apiKeys: '' });
+    useTranslationConfigStore.setState({ isConfigured: false });
+
+    expect(startFullTask('file_av-pending')).toBe(false);
+    expect(useWorkspaceStore.getState().settingsFocus).toBe('translation');
+
+    useTranslationConfigStore.setState({ isConfigured: true });
+    expect(startFullTask('file_av-pending')).toBe(true);
+    expect(enqueueTask).toHaveBeenCalledWith('file_av-pending', { allowCompleted: true });
+  });
+
   it('startAllUncompleted guards transcription when AV pending', () => {
     useFilesStore.setState({
       tasks: [
@@ -178,7 +234,7 @@ describe('startTask guards', () => {
       },
     });
     expect(startPrimaryForFile(av)).toBe(true);
-    expect(enqueueTask).toHaveBeenCalledWith('av1');
+    expect(enqueueTask).toHaveBeenCalledWith('av1', { allowCompleted: true });
 
     vi.mocked(enqueueTask).mockClear();
     const srt = meta({ id: 's1', taskId: 's1', fileType: 'srt' });
@@ -202,6 +258,6 @@ describe('startTask guards', () => {
       },
     });
     expect(startPrimaryForFile(av)).toBe(true);
-    expect(enqueueTask).toHaveBeenCalledWith('av-fail');
+    expect(enqueueTask).toHaveBeenCalledWith('av-fail', { allowCompleted: true });
   });
 });

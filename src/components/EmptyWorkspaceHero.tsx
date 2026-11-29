@@ -3,7 +3,8 @@
  */
 
 import React from 'react';
-import { FileText, Upload, Sparkles } from 'lucide-react';
+import { RiFileTextLine, RiUploadLine, RiSparklingLine } from '@remixicon/react';
+import { Button } from '@/components/ui/Button';
 
 interface EmptyWorkspaceHeroProps {
   isDragging: boolean;
@@ -50,74 +51,86 @@ export const EmptyWorkspaceHero: React.FC<EmptyWorkspaceHeroProps> = ({
 
   return (
     <div
-      className={`wb-stage-empty wb-stage-drop ${isDragging ? 'is-drag' : ''}`}
+      className={`wb-stage-empty wb-stage-drop bg-background text-muted-foreground ${isDragging ? 'is-drag' : ''}`}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <div className="wb-stage-empty-icon">
-        {isDragging ? <Upload className="h-5 w-5" /> : <FileText className="h-5 w-5" />}
+      <div className="wb-stage-empty-icon border-border bg-accent text-muted-foreground">
+        {isDragging ? <RiUploadLine size={20} className="h-5 w-5" /> : <RiFileTextLine size={20} className="h-5 w-5" />}
       </div>
-      <h3>{title}</h3>
-      <p>{description}</p>
+      <h3 className="text-foreground">{title}</h3>
+      <p className="text-muted-foreground">{description}</p>
       {!isDragging && fileCount === 0 && (
         <div className="wb-stage-empty-actions">
           {!isConfigured ? (
             <>
-              <button
+              <Button
                 type="button"
-                className="wb-stage-cta"
+                size="default"
+                className="wb-stage-cta !h-9 !rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={onSample}
                 disabled={sampleLoading}
                 data-testid="desktop-sample-import"
               >
-                <Sparkles className="h-3.5 w-3.5 inline-block mr-1 align-[-2px]" />
+                <RiSparklingLine size={14} className="h-3.5 w-3.5" />
                 {sampleLoading ? '导入中…' : '试用示例字幕'}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="wb-stage-cta secondary"
+                variant="outline"
+                size="default"
+                className="wb-stage-cta secondary !h-9 !rounded-md border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                 onClick={onImport}
                 data-testid="desktop-import-cta"
                 title={importShortcut ? `${importShortcut} 导入` : '导入文件'}
               >
                 导入文件
                 {importShortcut ? (
-                  <span className="wb-stage-cta-keys" aria-hidden>
+                  <span className="wb-stage-cta-keys font-mono" aria-hidden>
                     {importShortcut}
                   </span>
                 ) : null}
-              </button>
-              <button type="button" className="wb-stage-cta secondary" onClick={onConfigure}>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="default"
+                className="wb-stage-cta secondary !h-9 !rounded-md border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                onClick={onConfigure}
+              >
                 配置 API
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
+              <Button
                 type="button"
-                className="wb-stage-cta"
+                size="default"
+                className="wb-stage-cta !h-9 !rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
                 onClick={onImport}
                 data-testid="desktop-import-cta"
                 title={importShortcut ? `${importShortcut} 导入` : '导入文件'}
               >
                 导入文件
                 {importShortcut ? (
-                  <span className="wb-stage-cta-keys" aria-hidden>
+                  <span className="wb-stage-cta-keys font-mono" aria-hidden>
                     {importShortcut}
                   </span>
                 ) : null}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className="wb-stage-cta secondary"
+                variant="outline"
+                size="default"
+                className="wb-stage-cta secondary !h-9 !rounded-md border-border bg-background text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                 onClick={onSample}
                 disabled={sampleLoading}
                 data-testid="desktop-sample-import"
               >
-                <Sparkles className="h-3.5 w-3.5 inline-block mr-1 align-[-2px]" />
+                <RiSparklingLine size={14} className="h-3.5 w-3.5" />
                 {sampleLoading ? '导入中…' : '试用示例字幕'}
-              </button>
+              </Button>
             </>
           )}
         </div>

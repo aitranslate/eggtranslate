@@ -93,10 +93,16 @@ describe('queueService', () => {
     expect(useQueueStore.getState().taskQueue).toEqual([fid('t1')]);
   });
 
-  it('enqueueTask skips completed tasks', () => {
+  it('enqueueTask skips completed tasks by default', () => {
     useFilesStore.setState({ tasks: [makeFile('t1', true)] });
     enqueueTask(fid('t1'));
     expect(useQueueStore.getState().taskQueue).toEqual([]);
+  });
+
+  it('enqueueTask can explicitly queue a completed task for an idempotent pass-through', () => {
+    useFilesStore.setState({ tasks: [makeFile('t1', true)] });
+    enqueueTask(fid('t1'), { allowCompleted: true });
+    expect(useQueueStore.getState().taskQueue).toEqual([fid('t1')]);
   });
 
   it('dequeueTask removes from queue', () => {

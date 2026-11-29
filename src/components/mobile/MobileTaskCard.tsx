@@ -4,13 +4,14 @@
 
 import { memo, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import { ChevronRight, Copy, FileText, Music, Video } from 'lucide-react';
+import { RiArrowRightSLine, RiFileCopyLine, RiFileTextLine, RiMusicLine, RiVideoLine } from '@remixicon/react';
 import type { SubtitleFileMetadata } from '@/types';
 import { getFailedPhaseError, shouldShowTaskErrorDetail } from '@/utils/uxHelpers';
 import { copyToClipboard } from '@/utils/appToast';
 import { formatFileSize, formatDuration } from '@/components/SubtitleFileList/utils/fileHelpers';
 import { TaskPhaseChips } from '@/components/common/TaskPhaseChips';
 import { useTaskDisplayModel } from '@/hooks/useTaskDisplayModel';
+import { Badge, IconButton, Progress } from '@/components/ui';
 
 interface MobileTaskCardProps {
   file: SubtitleFileMetadata;
@@ -23,9 +24,9 @@ interface MobileTaskCardProps {
 }
 
 function TypeIcon({ type }: { type?: SubtitleFileMetadata['fileType'] }) {
-  if (type === 'audio') return <Music className="h-4 w-4" strokeWidth={1.75} />;
-  if (type === 'video') return <Video className="h-4 w-4" strokeWidth={1.75} />;
-  return <FileText className="h-4 w-4" strokeWidth={1.75} />;
+  if (type === 'audio') return <RiMusicLine size={16} className="h-4 w-4" />;
+  if (type === 'video') return <RiVideoLine size={16} className="h-4 w-4" />;
+  return <RiFileTextLine size={16} className="h-4 w-4" />;
 }
 
 export const MobileTaskCard = memo(function MobileTaskCard({
@@ -116,7 +117,14 @@ export const MobileTaskCard = memo(function MobileTaskCard({
         <div className="m-task-sub">
           <span className={`m-task-dot tone-${tone}`} aria-hidden />
           {meta ? <span className="m-task-meta">{meta}</span> : null}
-          {showBadgeText ? <span className="m-task-badge">{badge.text}</span> : null}
+          {showBadgeText ? (
+            <Badge
+              variant={isFailed ? 'destructive' : isRunning ? 'default' : 'outline'}
+              className="m-task-badge border-0 bg-transparent px-1.5 py-0 text-[11px] font-normal"
+            >
+              {badge.text}
+            </Badge>
+          ) : null}
         </div>
         {displayPhases.length > 0 && (
           <TaskPhaseChips
@@ -135,37 +143,34 @@ export const MobileTaskCard = memo(function MobileTaskCard({
             onClick={(e) => e.stopPropagation()}
           >
             <span className="m-task-error-text">{failedInfo.message}</span>
-            <button
-              type="button"
-              className="m-task-error-copy"
+            <IconButton
+              label="复制错误信息"
+              size="sm"
+              className="m-task-error-copy size-7 rounded-md opacity-60 hover:opacity-100"
               data-testid="task-error-copy"
               onClick={(e) => void handleCopyError(e)}
-              title="复制错误信息"
-              aria-label="复制错误信息"
             >
-              <Copy className="w-3 h-3" />
-            </button>
+              <RiFileCopyLine size={12} className="size-3" />
+            </IconButton>
           </div>
         )}
         {showRail && (
-          <div className="m-task-rail">
-            <i
-              style={{
-                width: `${Math.max(pct, isRunning || isQueued ? 12 : 0)}%`,
-              }}
-            />
-          </div>
+          <Progress
+            value={Math.max(pct, isRunning || isQueued ? 12 : 0)}
+            className="m-task-rail mt-2 h-1 bg-muted"
+            aria-label={`${file.name}进度`}
+          />
         )}
       </div>
-      <button
-        type="button"
-        className="m-task-open"
+      <IconButton
+        label="打开字幕"
+        className="m-task-open size-11 rounded-lg"
         aria-label="打开字幕"
         data-testid="mobile-task-open"
         onClick={handleOpen}
       >
-        <ChevronRight className="m-task-chevron" aria-hidden />
-      </button>
+        <RiArrowRightSLine size={18} className="m-task-chevron size-[18px] opacity-70" aria-hidden />
+      </IconButton>
     </div>
   );
 });

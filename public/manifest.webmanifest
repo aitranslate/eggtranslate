@@ -5,7 +5,7 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#F3C323",
+  "theme_color": "#ffffff",
   "lang": "zh-CN",
   "scope": "/",
   "orientation": "any",

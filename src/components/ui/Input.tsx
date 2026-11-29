@@ -1,33 +1,18 @@
-import React from 'react';
+import * as React from 'react';
+import { cn } from '@/lib/utils';
 
-type InputSize = 'sm' | 'md';
-
-interface InputProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
-  inputSize?: InputSize;
+function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
+  return (
+    <input
+      type={type}
+      data-slot="input"
+      className={cn(
+        'flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm outline-none transition-[color,box-shadow] file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:ring-destructive/40',
+        className
+      )}
+      {...props}
+    />
+  );
 }
 
-function cx(...parts: Array<string | false | null | undefined>) {
-  return parts.filter(Boolean).join(' ');
-}
-
-/**
- * 全站输入框 primitive — 与 Button 同高节奏
- */
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ inputSize = 'md', className, type = 'text', ...rest }, ref) => {
-    return (
-      <input
-        ref={ref}
-        type={type}
-        className={cx(
-          'apple-input',
-          inputSize === 'sm' && 'apple-input-sm',
-          className
-        )}
-        {...rest}
-      />
-    );
-  }
-);
-
-Input.displayName = 'Input';
+export { Input };

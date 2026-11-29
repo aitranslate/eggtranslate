@@ -12,7 +12,6 @@ import { useWorkspaceStore } from '@/stores/workspaceStore';
 import { enqueueTask, enqueueAllUncompleted } from '@/services/queueService';
 import {
   needsTranscriptionWork,
-  resolveFullPathGuard,
   shouldGuardTranscriptionStart,
   shouldGuardTranslationStart,
 } from '@/utils/taskGuards';
@@ -42,15 +41,19 @@ export function startTranslateTask(fileId: string): boolean {
 }
 
 export function startFullTask(fileId: string): boolean {
-  const guard = resolveFullPathGuard({
-    isTranslationConfigured: useTranslationConfigStore.getState().isConfigured,
-    transcriptionApiKeys: useTranscriptionStore.getState().apiKeys,
-  });
-  if (guard === 'transcription') return openTranscriptionSetup();
-  if (guard === 'translation') return openTranslationSetup();
+  const file = useFilesStore.getState().getFile(fileId);
+  const needsTranscription = !file || needsTranscriptionWork(file);
+  const needsTranslation = !file || file.phases.translating.status !== 'completed';
+
+  if (needsTranscription && shouldGuardTranscriptionStart(useTranscriptionStore.getState().apiKeys, 'full')) {
+    return openTranscriptionSetup();
+  }
+  if (needsTranslation && shouldGuardTranslationStart(useTranslationConfigStore.getState().isConfigured, 'full')) {
+    return openTranslationSetup();
+  }
 
   useFilesStore.getState().setWorkflow(fileId, 'full');
-  enqueueTask(fileId);
+  enqueueTask(fileId, { allowCompleted: true });
   return true;
 }
 
@@ -95,7 +98,7 @@ export function startAllUncompleted(): boolean {
   return true;
 }
 
-/** 主按钮：与 resolveTaskPrimary 同一条路径（转译 / 翻译），不因失败改入口 */
+/** 主按钮：媒体走固定转译入口，SRT 走翻译入口。 */
 export function startPrimaryForFile(file: SubtitleFileMetadata): boolean {
   const { action } = resolveTaskPrimary(file, { isQueued: false, isBusy: false });
   if (action === 'full') return startFullTask(file.id);

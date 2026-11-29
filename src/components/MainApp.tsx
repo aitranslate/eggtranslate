@@ -3,15 +3,15 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { stageMotion as stageMotionPreset } from '@/motion';
 import toast from 'react-hot-toast';
 import {
-  Settings,
-  BookOpen,
-  History,
-  Moon,
-  Sun,
-  Volume2,
-  VolumeX,
-  LayoutList,
-} from 'lucide-react';
+  RiSettings3Line,
+  RiBookOpenLine,
+  RiHistoryLine,
+  RiMoonLine,
+  RiSunLine,
+  RiVolumeUpLine,
+  RiVolumeMuteLine,
+  RiListCheck,
+} from '@remixicon/react';
 import { SubtitleFileList } from './SubtitleFileList';
 import { SubtitleEditor } from './SubtitleEditor';
 import {
@@ -39,6 +39,10 @@ import { useIsMobile } from '@/hooks/useIsMobile';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { importSampleSubtitle } from '@/utils/importSampleSubtitle';
 import { SubtitleFileMetadata } from '@/types';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Separator } from '@/components/ui/Separator';
 
 export const MainApp: React.FC = () => {
   const reduceMotion = useReducedMotion();
@@ -211,19 +215,20 @@ export const MainApp: React.FC = () => {
     {/* file input 在 grid 外，避免占槽位 */}
     {fileInput}
     <div
-      className={`workbench apple-style${isDragging ? ' is-file-drag' : ''}`}
+      className={`workbench apple-style bg-background text-foreground${isDragging ? ' is-file-drag' : ''}`}
       data-theme={theme}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      <header className="wb-topbar">
+      <header className="wb-topbar border-border bg-card">
         <div className="wb-brand">
-          <button
-            type="button"
-            className={`wb-brand-logo-btn${logoShake ? ' is-shake' : ''}`}
+          <IconButton
+            size="sm"
+            variant="ghost"
+            label="蛋蛋"
             title="点我晃一晃"
-            aria-label="蛋蛋"
+            className={`wb-brand-logo-btn !size-9 !px-0 text-muted-foreground hover:!bg-accent hover:!text-accent-foreground${logoShake ? ' is-shake' : ''}`}
             onClick={shakeBrandLogo}
             onAnimationEnd={() => setLogoShake(false)}
           >
@@ -231,106 +236,128 @@ export const MainApp: React.FC = () => {
               className="wb-brand-logo"
               src="/favicon.svg"
               alt=""
-              width={20}
-              height={20}
+              width={28}
+              height={28}
               draggable={false}
             />
-          </button>
+          </IconButton>
           <span className="wb-brand-title">蛋蛋字幕翻译</span>
           <span className="wb-brand-ver">v{__APP_VERSION__}</span>
         </div>
 
         {/* 主导航：标题栏正中分段控件（工作区 / 术语 / 历史） */}
         <nav className="wb-top-nav hidden md:flex" aria-label="主导航">
-          <div className="wb-seg wb-seg-nav">
-            <button
+          <div className="wb-seg wb-seg-nav border-border bg-muted">
+            <Button
               type="button"
-              className={showEditor && !settingsOpen ? 'is-active' : ''}
+              variant="ghost"
+              size="sm"
+              className={`!h-8 !rounded-md !px-2.5 text-xs text-muted-foreground hover:!bg-accent hover:!text-accent-foreground${showEditor && !settingsOpen ? ' is-active bg-accent text-foreground' : ''}`}
               onClick={() => handleNav('editor')}
               title="工作区"
             >
-              <LayoutList className="h-3.5 w-3.5" />
+              <RiListCheck size={14} className="h-3.5 w-3.5" />
               工作区
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
-              className={stage === 'terms' ? 'is-active' : ''}
+              variant="ghost"
+              size="sm"
+              className={`!h-8 !rounded-md !px-2.5 text-xs text-muted-foreground hover:!bg-accent hover:!text-accent-foreground${stage === 'terms' ? ' is-active bg-accent text-foreground' : ''}`}
               onClick={() => handleNav('terms')}
               title="术语"
             >
-              <BookOpen className="h-3.5 w-3.5" />
+              <RiBookOpenLine size={14} className="h-3.5 w-3.5" />
               术语
-              {termsCount > 0 && <span className="wb-nav-badge">{termsCount}</span>}
-            </button>
+              {termsCount > 0 && (
+                <Badge
+                  variant="secondary"
+                  className="wb-nav-badge !h-4 !rounded-full !px-1.5 !text-[10px]"
+                >
+                  {termsCount}
+                </Badge>
+              )}
+            </Button>
 
-            <button
+            <Button
               type="button"
-              className={stage === 'history' ? 'is-active' : ''}
+              variant="ghost"
+              size="sm"
+              className={`!h-8 !rounded-md !px-2.5 text-xs text-muted-foreground hover:!bg-accent hover:!text-accent-foreground${stage === 'history' ? ' is-active bg-accent text-foreground' : ''}`}
               onClick={() => handleNav('history')}
               title="历史"
             >
-              <History className="h-3.5 w-3.5" />
+              <RiHistoryLine size={14} className="h-3.5 w-3.5" />
               历史
               {historyCount > 0 && (
-                <span className="wb-nav-badge">{historyCount}</span>
+                <Badge
+                  variant="secondary"
+                  className="wb-nav-badge !h-4 !rounded-full !px-1.5 !text-[10px]"
+                >
+                  {historyCount}
+                </Badge>
               )}
-            </button>
+            </Button>
           </div>
         </nav>
 
         <div className="wb-top-actions">
           <div className="hidden md:flex items-center gap-0.5">
-            <button
-              type="button"
-              className="wb-nav-btn wb-nav-btn-icon"
-              onClick={toggleTheme}
+            <IconButton
+              size="sm"
+              variant="ghost"
+              label="切换主题"
               title={theme === 'dark' ? '浅色' : '深色'}
-              aria-label="切换主题"
+              className="wb-nav-btn wb-nav-btn-icon !size-8 !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground"
+              onClick={toggleTheme}
             >
               {theme === 'dark' ? (
-                <Sun className="h-3.5 w-3.5" />
+                <RiSunLine size={14} className="h-3.5 w-3.5" />
               ) : (
-                <Moon className="h-3.5 w-3.5" />
+                <RiMoonLine size={14} className="h-3.5 w-3.5" />
               )}
-            </button>
+            </IconButton>
 
-            <button
-              type="button"
-              className="wb-nav-btn wb-nav-btn-icon"
+            <IconButton
+              size="sm"
+              variant="ghost"
+              label={soundEnabled ? '关闭音效' : '开启音效'}
+              className="wb-nav-btn wb-nav-btn-icon !size-8 !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground"
               onClick={handleToggleSound}
-              title={soundEnabled ? '关闭音效' : '开启音效'}
-              aria-label={soundEnabled ? '关闭音效' : '开启音效'}
               aria-pressed={soundEnabled}
             >
               {soundEnabled ? (
-                <Volume2 className="h-3.5 w-3.5" />
+                <RiVolumeUpLine size={14} className="h-3.5 w-3.5" />
               ) : (
-                <VolumeX className="h-3.5 w-3.5" />
+                <RiVolumeMuteLine size={14} className="h-3.5 w-3.5" />
               )}
-            </button>
+            </IconButton>
 
-            <span className="wb-top-sep" aria-hidden />
+            <Separator
+              orientation="vertical"
+              className="wb-top-sep mx-1 !h-4 bg-border"
+            />
 
-            <button
-              type="button"
-              className={`wb-nav-btn wb-nav-btn-icon ${settingsOpen ? 'active' : ''} ${!isConfigured ? 'warn' : ''}`}
-              onClick={() => openSettings()}
+            <IconButton
+              size="sm"
+              variant="ghost"
+              label={isConfigured ? '设置' : '设置，尚未配置'}
               title={isConfigured ? '设置' : '设置（尚未配置 LLM，点击完成）'}
-              aria-label={isConfigured ? '设置' : '设置，尚未配置'}
+              className={`wb-nav-btn wb-nav-btn-icon !size-8 !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground${settingsOpen ? ' active' : ''}${!isConfigured ? ' warn' : ''}`}
+              onClick={() => openSettings()}
             >
-              <Settings className="h-3.5 w-3.5" />
-              {/* 角标：绿=已配置 / 橙点=未配置（替代原文案「设置」「必须」） */}
+              <RiSettings3Line size={14} className="h-3.5 w-3.5" />
               <span
-                className={`wb-nav-status-dot ${isConfigured ? 'is-ok' : 'is-warn'}`}
+                className={`wb-nav-status-dot ${isConfigured ? 'is-ok !bg-foreground' : 'is-warn !bg-muted-foreground'}`}
                 aria-hidden
               />
-            </button>
+            </IconButton>
           </div>
         </div>
       </header>
 
-      <aside className="wb-sidebar">
+      <aside className="wb-sidebar border-border bg-card">
         <div className="wb-tasks" onClick={handleTasksAreaClick}>
           {/* 侧栏头+列表由 SubtitleFileList 统一：项目 | [+] [▶] [导出] [清空] */}
           <SubtitleFileList
@@ -343,7 +370,7 @@ export const MainApp: React.FC = () => {
       </aside>
 
       {/* 主舞台始终是工作区 / 术语 / 历史 — 设置不占用 */}
-      <main className="wb-stage">
+      <main className="wb-stage bg-background text-foreground">
         <AnimatePresence mode="wait">
           {stage === 'terms' && (
             <motion.div key="terms" className="wb-stage-inner" {...stageMotion}>

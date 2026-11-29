@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { FolderOpen, Plus, X, Trash2, Edit2, Check } from 'lucide-react';
+import { RiFolderOpenLine, RiAddLine, RiCloseLine, RiDeleteBinLine, RiEditLine, RiCheckLine } from '@remixicon/react';
 import type { KeytermGroup } from '@/types/transcription';
+import { Badge, Button, IconButton, Input, Separator } from '@/components/ui';
 
 interface KeytermGroupsSettingsProps {
   groups: KeytermGroup[];
@@ -100,30 +101,43 @@ export const KeytermGroupsSettings: React.FC<KeytermGroupsSettingsProps> = ({
 
   return (
     <div className={compact ? 'space-y-2' : 'space-y-3'}>
-      <h3 className={compact ? 'text-xs font-semibold text-[var(--wb-text)]' : 'apple-heading-small'}>
-        热词
-      </h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={compact ? 'text-xs font-semibold text-foreground' : 'text-sm font-semibold text-foreground'}>
+          热词
+        </h3>
+        <Badge variant="secondary" className="text-[11px] font-normal tabular-nums">
+          {groups.length}
+        </Badge>
+      </div>
       {!compact && (
-        <p className="text-xs text-[var(--wb-text-3)]">上传时优先识别这些词，提高转录准确率。</p>
+        <p className="text-xs text-muted-foreground">上传时优先识别这些词，提高转录准确率。</p>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         {groups.map((group) => {
           const isSelected = defaultKeytermGroupId === group.id;
           return (
             <div
               key={group.id}
-              className={`wb-chip-btn ${isSelected ? 'is-active' : ''}`}
+              className={`wb-chip-btn h-auto gap-0.5 rounded-md border-border bg-transparent p-0.5 shadow-none ${
+                isSelected ? 'is-active border-input bg-secondary text-secondary-foreground' : 'text-muted-foreground'
+              }`}
             >
-              <button
+              <Button
                 type="button"
-                className="flex items-center gap-1 outline-none"
+                variant={isSelected ? 'secondary' : 'ghost'}
+                size="sm"
+                className="h-6 gap-1 rounded-sm px-1.5 text-xs font-medium shadow-none"
                 onClick={() => handleSelect(group)}
                 aria-pressed={isSelected}
               >
-                <FolderOpen className="h-3.5 w-3.5" />
-                {renamingGroupId === group.id ? (
-                  <input
+                <RiFolderOpenLine size={14} className="h-3.5 w-3.5" />
+                {renamingGroupId !== group.id && <span>{group.name}</span>}
+                <span className="text-[10px] font-normal text-muted-foreground">({group.keyterms.length})</span>
+              </Button>
+              {renamingGroupId === group.id ? (
+                <>
+                  <Input
                     type="text"
                     value={renamingName}
                     onChange={(e) => setRenamingName(e.target.value)}
@@ -133,41 +147,27 @@ export const KeytermGroupsSettings: React.FC<KeytermGroupsSettingsProps> = ({
                       if (e.key === 'Escape') cancelEditGroup();
                     }}
                     onClick={(e) => e.stopPropagation()}
-                    className="border-0 outline-none text-inherit text-xs w-20 bg-transparent"
+                    className="h-6 w-20 border-0 bg-transparent px-1 text-xs shadow-none focus-visible:ring-1"
                     autoFocus
                   />
-                ) : (
-                  <span className="text-xs font-medium">{group.name}</span>
-                )}
-                <span className="text-[10px] opacity-60">({group.keyterms.length})</span>
-              </button>
-              {renamingGroupId === group.id ? (
-                <button
-                  type="button"
-                  onClick={() => saveEditGroup()}
-                  className="p-0.5 rounded hover:bg-black/10"
-                >
-                  <Check className="h-3 w-3" />
-                </button>
+                  <IconButton label="保存" size="sm" className="size-6" onClick={() => saveEditGroup()}>
+                    <RiCheckLine size={12} className="h-3 w-3" />
+                  </IconButton>
+                </>
               ) : (
                 <div className="flex items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => startEditGroup(group)}
-                    className="p-0.5 rounded hover:bg-black/10"
-                    title="重命名"
-                  >
-                    <Edit2 className="h-3 w-3" />
-                  </button>
+                  <IconButton label="重命名" size="sm" className="size-6 text-muted-foreground" onClick={() => startEditGroup(group)}>
+                    <RiEditLine size={12} className="h-3 w-3" />
+                  </IconButton>
                   {groups.length > 1 && (
-                    <button
-                      type="button"
+                    <IconButton
+                      label="删除"
+                      size="sm"
+                      className="size-6 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       onClick={() => deleteGroup(group.id)}
-                      className="p-0.5 rounded hover:bg-black/10"
-                      title="删除"
                     >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                      <RiDeleteBinLine size={12} className="h-3 w-3" />
+                    </IconButton>
                   )}
                 </div>
               )}
@@ -176,8 +176,8 @@ export const KeytermGroupsSettings: React.FC<KeytermGroupsSettingsProps> = ({
         })}
 
         {newGroupName ? (
-          <div className="wb-chip-btn">
-            <input
+          <div className="wb-chip-btn h-auto gap-0.5 rounded-md border-input bg-background p-0.5 shadow-none">
+            <Input
               type="text"
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
@@ -187,57 +187,67 @@ export const KeytermGroupsSettings: React.FC<KeytermGroupsSettingsProps> = ({
                 else setNewGroupName('');
               }}
               placeholder="分组名称"
-              className="bg-transparent border-none outline-none text-xs w-20"
+              className="h-6 w-20 border-0 bg-transparent px-1 text-xs shadow-none focus-visible:ring-1"
               autoFocus
             />
-            <button type="button" onClick={addGroup} className="text-[var(--apple-success)]">
-              <Check className="h-3.5 w-3.5" />
-            </button>
+            <IconButton label="添加" size="sm" className="size-6" onClick={addGroup}>
+              <RiCheckLine size={14} className="h-3.5 w-3.5" />
+            </IconButton>
           </div>
         ) : (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
+            className="wb-chip-btn h-7 gap-1 rounded-md border-dashed px-2 text-xs font-normal text-muted-foreground shadow-none"
             onClick={() => setNewGroupName('新建分组')}
-            className="wb-chip-btn"
           >
-            <Plus className="h-3.5 w-3.5" />
-            <span className="text-xs">新建</span>
-          </button>
+            <RiAddLine size={14} className="h-3.5 w-3.5" />
+            新建
+          </Button>
         )}
       </div>
 
       {selectedGroup ? (
         <div className="space-y-2 pt-1">
           {selectedGroup.keyterms.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {selectedGroup.keyterms.map((term) => (
-                <div key={term} className="wb-chip">
-                  <span>{term}</span>
-                  <button type="button" onClick={() => removeKeyterm(term)} aria-label={`删除 ${term}`}>
-                    <X className="h-3 w-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {selectedGroup.keyterms.map((term) => (
+                  <Badge key={term} variant="secondary" className="wb-chip h-auto gap-1 rounded-md border-border py-0.5 pl-2 pr-1 font-normal">
+                    <span>{term}</span>
+                    <IconButton
+                      label={`删除 ${term}`}
+                      size="sm"
+                      className="size-5 rounded-sm text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      onClick={() => removeKeyterm(term)}
+                    >
+                      <RiCloseLine size={12} className="h-3 w-3" />
+                    </IconButton>
+                  </Badge>
+                ))}
+              </div>
+              <Separator className="bg-border" />
+            </>
           )}
 
           <div className="flex gap-1.5">
-            <input
+            <Input
               type="text"
               value={newKeyterm}
               onChange={(e) => setNewKeyterm(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && addKeyterm()}
               placeholder="热词，逗号分隔"
-              className="apple-input wb-surface-input flex-1 text-xs"
+              className="h-8 flex-1 border-input bg-background text-xs shadow-none focus-visible:ring-1"
             />
-            <button type="button" className="wb-tool" onClick={addKeyterm}>
-              <Plus className="h-3.5 w-3.5" />
+            <Button type="button" variant="outline" size="sm" className="wb-tool h-8" onClick={addKeyterm}>
+              <RiAddLine size={14} className="h-3.5 w-3.5" />
               添加
-            </button>
+            </Button>
           </div>
         </div>
       ) : (
-        <p className="text-[11px] text-[var(--wb-text-3)] py-1">点击分组设为默认并编辑</p>
+        <p className="py-1 text-[11px] text-muted-foreground">点击分组设为默认并编辑</p>
       )}
     </div>
   );

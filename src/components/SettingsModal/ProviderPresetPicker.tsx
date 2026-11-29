@@ -3,12 +3,14 @@
  */
 
 import React from 'react';
-import { Check, ExternalLink, Settings2 } from 'lucide-react';
+import { RiCheckLine, RiExternalLinkLine } from '@remixicon/react';
 import {
   LLM_PROVIDER_PRESETS,
   type LlmProviderId,
   getProviderById,
 } from '@/constants/llmProviders';
+import { ProviderIcon } from '@/components/common/ProviderIcon';
+import { Label } from '@/components/ui';
 
 interface ProviderPresetPickerProps {
   /** 当前选中的服务商 id */
@@ -32,16 +34,16 @@ export const ProviderPresetPicker: React.FC<ProviderPresetPickerProps> = ({
   return (
     <div className="space-y-2 md:col-span-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="block text-sm font-medium text-[var(--wb-text-2)]">服务商</label>
+        <Label className="text-sm text-muted-foreground">服务商</Label>
         {selected.keyUrl && (
           <a
             href={selected.keyUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-[var(--wb-brand)] hover:text-[var(--wb-brand)] shrink-0"
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-foreground underline-offset-4 hover:underline"
           >
             获取 {selected.shortName} Key
-            <ExternalLink className="w-3 h-3" />
+            <RiExternalLinkLine size={12} />
           </a>
         )}
       </div>
@@ -63,54 +65,39 @@ export const ProviderPresetPicker: React.FC<ProviderPresetPickerProps> = ({
                 active:scale-[0.97]
                 ${
                   isSelected
-                    ? 'border-[var(--wb-brand)] bg-[var(--wb-brand-soft)] shadow-sm ring-1 ring-[var(--palette-brand-soft-strong)]'
-                    : 'border-[var(--wb-border)] bg-[var(--wb-panel)] hover:border-[var(--wb-border-strong)]'
+                    ? 'border-primary bg-accent shadow-sm ring-1 ring-ring/20'
+                    : 'border-border bg-card hover:border-input'
                 }
               `}
             >
               {preset.badge && (
                 <span
-                  className={`absolute -top-1.5 -right-1 z-10 px-1 py-0.5 text-[9px] font-semibold leading-none rounded-full text-[var(--palette-on-brand)] shadow-sm ${
+                  className={`absolute -top-1.5 -right-1 z-10 rounded-full px-1 py-0.5 text-[9px] font-semibold leading-none shadow-sm ${
                     preset.badgeTone === 'recommend'
-                      ? 'bg-[var(--wb-brand)]'
+                      ? 'bg-primary text-primary-foreground'
                       : preset.badgeTone === 'free'
-                        ? 'bg-[var(--palette-success)]'
-                        : 'bg-[var(--wb-text-3)]'
+                        ? 'bg-secondary text-secondary-foreground'
+                        : 'bg-muted-foreground text-background'
                   }`}
                 >
                   {preset.badge}
                 </span>
               )}
-              {preset.iconSrc ? (
-                <span
-                  className={`wb-provider-icon-wrap${preset.iconMono ? ' is-mono' : ''}`}
-                >
-                  <img
-                    src={preset.iconSrc}
-                    alt=""
-                    className="wb-provider-icon"
-                    draggable={false}
-                  />
-                </span>
-              ) : (
-                <span className="wb-provider-icon-wrap wb-provider-icon-fallback">
-                  <Settings2 className="w-3.5 h-3.5" strokeWidth={2} />
-                </span>
-              )}
+              <ProviderIcon providerId={preset.id} />
               <span
                 className={`text-[10px] font-medium leading-tight text-center truncate w-full ${
-                  isSelected ? 'text-[var(--apple-blue)]' : 'text-[var(--wb-text-2)]'
+                  isSelected ? 'text-foreground' : 'text-muted-foreground'
                 }`}
               >
                 {preset.shortName}
               </span>
               {isSelected ? (
                 <span className="wb-provider-check" aria-hidden>
-                  <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                  <RiCheckLine size={10} />
                 </span>
               ) : hasKey ? (
                 <span
-                  className="absolute bottom-1 right-1 w-1.5 h-1.5 rounded-full bg-[var(--apple-success)]"
+                  className="absolute bottom-1 right-1 h-1.5 w-1.5 rounded-full bg-foreground"
                   aria-hidden
                 />
               ) : null}
@@ -120,7 +107,7 @@ export const ProviderPresetPicker: React.FC<ProviderPresetPickerProps> = ({
       </div>
 
       {(selected.hint || modelLabel) && (
-        <p className="text-xs text-[var(--wb-text-3)]">
+        <p className="text-xs text-muted-foreground">
           {selected.name}
           {selected.hint ? ` · ${selected.hint}` : ''}
           {modelLabel ? ` · ${modelLabel}` : ''}

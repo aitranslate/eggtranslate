@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { Trash2, Play, Plus } from 'lucide-react';
+import { RiDeleteBinLine, RiPlayLine, RiAddLine } from '@remixicon/react';
 import toast from 'react-hot-toast';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { downloadZipFile, type ExportFormat } from '@/utils/fileExport';
@@ -19,6 +19,8 @@ import { SubtitleFileMetadata } from '@/types';
 import { SidebarTaskRowMemo as SidebarTaskRow } from './components/SidebarTaskRow';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { Badge } from '@/components/ui/Badge';
+import { IconButton } from '@/components/ui/IconButton';
 
 /** 侧栏任务数超过此值启用虚拟列表 */
 const SIDEBAR_VIRTUAL_THRESHOLD = 12;
@@ -166,69 +168,77 @@ export const SubtitleFileList: React.FC<SubtitleFileListProps> = ({
   const importTitle = importShortcut ? `导入文件（${importShortcut}）` : '导入文件';
 
   return (
-    <div className={className ?? 'wb-task-list-root'}>
+    <div className={`${className ?? 'wb-task-list-root'} bg-card text-foreground`}>
       {/* 侧栏：标题 + 操作同一行  [+] [开始] [导出] [清空] — 全是图标钮 */}
       <div className="wb-tasks-head">
         <div className="wb-tasks-head-main">
-          <h2>项目</h2>
-          {hasFiles && <span className="wb-tasks-count">{files.length}</span>}
+          <h2 className="text-muted-foreground">项目</h2>
+          {hasFiles && (
+            <Badge
+              variant="secondary"
+              className="wb-tasks-count !h-4 !rounded-full !px-1.5 !text-[11px]"
+            >
+              {files.length}
+            </Badge>
+          )}
         </div>
         <div className="wb-tasks-actions" role="toolbar" aria-label="项目操作">
           {onImport && (
-            <button
-              type="button"
-              className="wb-icon-btn"
+            <IconButton
+              size="sm"
+              variant="ghost"
+              label="导入文件"
+              title={importTitle}
+              className="wb-icon-btn !size-8 !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground"
               onClick={(e) => {
                 e.stopPropagation();
                 onImport();
               }}
-              title={importTitle}
-              aria-label="导入文件"
             >
-              <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
-            </button>
+              <RiAddLine size={14} className="h-3.5 w-3.5" />
+            </IconButton>
           )}
           {hasFiles && (
             <>
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="全部开始"
+                className="wb-icon-btn !size-8 !text-muted-foreground hover:!bg-accent hover:!text-accent-foreground"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleStartAll();
                 }}
-                className="wb-icon-btn"
-                title="全部开始"
-                aria-label="全部开始"
               >
-                <Play className="h-3.5 w-3.5" />
-              </button>
+                <RiPlayLine size={14} className="h-3.5 w-3.5" />
+              </IconButton>
               <ExportButton
                 variant="icon"
-                className="wb-icon-btn"
+                className="wb-icon-btn !size-8 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                 disabled={!hasFiles}
                 hasTranslation={hasAnyTranslated}
                 onSelect={handleExportAll}
                 title="批量导出"
               />
-              <button
-                type="button"
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="清空全部"
+                className="wb-icon-btn is-danger !size-8 !text-muted-foreground hover:!bg-destructive/10 hover:!text-destructive"
                 onClick={(e) => {
                   e.stopPropagation();
                   void handleClearAll();
                 }}
-                className="wb-icon-btn is-danger"
-                title="清空全部"
-                aria-label="清空全部"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+                <RiDeleteBinLine size={14} className="h-3.5 w-3.5" />
+              </IconButton>
             </>
           )}
         </div>
       </div>
 
       {!hasFiles ? (
-        <div className="wb-task-list-empty">暂无项目</div>
+        <div className="wb-task-list-empty text-muted-foreground">暂无项目</div>
       ) : (
         <div className="wb-task-list" ref={listScrollRef}>
           {useSidebarVirtual ? (

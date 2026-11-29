@@ -1,7 +1,15 @@
 import React, { useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { AlertTriangle } from 'lucide-react';
-import { backdropFade, overlayPanelMotion } from '@/motion';
+import { RiAlertLine } from '@remixicon/react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from '@/components/ui';
+import { buttonVariants } from '@/components/ui/Button';
+import { cn } from '@/lib/utils';
 
 type ConfirmTone = 'danger' | 'default';
 
@@ -38,10 +46,6 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   tone = 'danger',
 }) => {
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const reduceMotion = useReducedMotion();
-  const mask = backdropFade(reduceMotion);
-  const panel = overlayPanelMotion(reduceMotion);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -64,77 +68,72 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [isOpen, onClose]);
 
-  const handleConfirm = () => {
-    onConfirm();
-    onClose();
-  };
-
   const isDanger = tone === 'danger' || !!confirmButtonClass;
+  const confirmVariant = confirmButtonClass
+    ? 'default'
+    : isDanger
+      ? 'destructive'
+      : 'default';
 
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          role="presentation"
-          {...mask}
-          className="wb-alert-backdrop"
-          onClick={onClose}
-        >
-          <motion.div
-            ref={panelRef}
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="wb-alert-title"
-            aria-describedby="wb-alert-desc"
-            {...panel}
-            className="wb-alert"
-            onClick={(e) => e.stopPropagation()}
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <AlertDialogContent
+        className="wb-alert w-full max-w-[380px] gap-0 rounded-xl border-border bg-card p-4 text-card-foreground shadow-xl"
+        aria-labelledby="wb-alert-title"
+        aria-describedby="wb-alert-desc"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          cancelRef.current?.focus();
+        }}
+      >
+        <div className="wb-alert-body">
+          <div
+            className={cn(
+              'wb-alert-icon bg-muted text-muted-foreground',
+              isDanger && 'danger bg-destructive/10 text-destructive'
+            )}
+            aria-hidden
           >
-            <div className="wb-alert-body">
-              <div className={`wb-alert-icon ${isDanger ? 'danger' : ''}`} aria-hidden>
-                <AlertTriangle className="w-4 h-4" strokeWidth={2} />
-              </div>
-              <div className="wb-alert-text">
-                <h3 id="wb-alert-title" className="wb-alert-title">
-                  {title}
-                </h3>
-                {detail ? (
-                  <p className="wb-alert-detail" title={detail}>
-                    {detail}
-                  </p>
-                ) : null}
-                <p id="wb-alert-desc" className="wb-alert-msg">
-                  {message}
-                </p>
-              </div>
-            </div>
+            <RiAlertLine size={16} className="w-4 h-4" />
+          </div>
+          <div className="wb-alert-text">
+            <AlertDialogTitle asChild id="wb-alert-title">
+              <h3 className="wb-alert-title">{title}</h3>
+            </AlertDialogTitle>
+            {detail ? (
+              <p className="wb-alert-detail" title={detail}>
+                {detail}
+              </p>
+            ) : null}
+            <AlertDialogDescription asChild id="wb-alert-desc">
+              <p className="wb-alert-msg">{message}</p>
+            </AlertDialogDescription>
+          </div>
+        </div>
 
-            <div className="wb-alert-actions">
-              <button
-                ref={cancelRef}
-                type="button"
-                className="wb-tool"
-                onClick={onClose}
-              >
-                {cancelText}
-              </button>
-              <button
-                type="button"
-                className={
-                  confirmButtonClass
-                    ? `wb-tool primary ${confirmButtonClass}`
-                    : isDanger
-                      ? 'wb-tool wb-tool-danger-fill'
-                      : 'wb-tool primary'
-                }
-                onClick={handleConfirm}
-              >
-                {confirmText}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+        <div className="wb-alert-actions">
+          <AlertDialogCancel
+            ref={cancelRef}
+            className={buttonVariants({ variant: 'outline', className: 'wb-tool' })}
+          >
+            {cancelText}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            className={buttonVariants({
+              variant: confirmVariant,
+              className: cn('wb-tool', confirmButtonClass),
+            })}
+            onClick={onConfirm}
+          >
+            {confirmText}
+          </AlertDialogAction>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };

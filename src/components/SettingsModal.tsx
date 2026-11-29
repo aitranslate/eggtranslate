@@ -1,13 +1,10 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import { RiSaveLine, RiTestTubeLine, RiCloseLine } from '@remixicon/react';
+import toast from 'react-hot-toast';
 import { useTranslationConfigStore, useTranslationConfig } from '@/stores/translationConfigStore';
 import { TranslationSettings } from './SettingsModal/TranslationSettings';
 import { AppearanceSettings } from './SettingsModal/AppearanceSettings';
 import { TranscriptionSettings } from './TranscriptionSettings';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { backdropFade, edgeDrawerMotion } from '@/motion';
-import { Save, TestTube, X } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import type { LlmProfile, TranslationConfig } from '@/types';
 import type { LlmProviderId } from '@/constants/llmProviders';
@@ -27,6 +24,14 @@ import { shouldConfirmDiscardSettings } from '@/utils/uxHelpers';
 import { useIsTranslationConfigured } from '@/stores/translationConfigStore';
 import { useTranscriptionStore } from '@/stores/transcriptionStore';
 import { isTranscriptionApiConfigured } from '@/utils/taskGuards';
+import {
+  Button,
+  IconButton,
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from '@/components/ui';
 
 interface SettingsModalProps {
   isOpen?: boolean;
@@ -160,159 +165,148 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     []
   );
 
-  const reduceMotion = useReducedMotion();
-  const maskMotion = backdropFade(reduceMotion);
-  const drawerMotion = edgeDrawerMotion(reduceMotion, isMobile ? 'y' : 'x');
+  return (
+    <Sheet
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+    >
+      <SheetContent
+        side={isMobile ? 'bottom' : 'right'}
+        showCloseButton={false}
+        className={
+          isMobile
+            ? 'wb-drawer is-mobile-sheet inset-0 h-full w-full max-w-none rounded-none border-0 bg-card text-card-foreground shadow-none'
+            : 'wb-drawer bg-card text-card-foreground shadow-2xl sm:max-w-[520px]'
+        }
+      >
+        <header className="wb-drawer-header">
+          <div className="min-w-0">
+            <SheetTitle id="wb-settings-title" className="wb-drawer-title">
+              设置
+            </SheetTitle>
+            <SheetDescription className="sr-only">
+              翻译、转录与外观设置
+            </SheetDescription>
+            {dirty && (
+              <span className="mt-1 inline-flex w-fit rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                未保存的更改
+              </span>
+            )}
+          </div>
+          <IconButton label="关闭设置" onClick={handleClose}>
+            <RiCloseLine size={16} className="h-4 w-4" />
+          </IconButton>
+        </header>
 
-  const sheet = (
-    <AnimatePresence>
-      {isOpen && (
-        <>
-          <motion.div
-            className="wb-drawer-backdrop"
-            {...maskMotion}
-            onClick={handleClose}
-            aria-hidden
-          />
-          <motion.aside
-            className={`wb-drawer${isMobile ? ' is-mobile-sheet' : ''}`}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="wb-settings-title"
-            {...drawerMotion}
-          >
-            <header className="wb-drawer-header">
-              <div className="min-w-0">
-                <h2 id="wb-settings-title" className="wb-drawer-title">
-                  设置
-                </h2>
-                {dirty && <span className="wb-prefs-dirty">未保存的更改</span>}
-              </div>
-              <button
-                type="button"
-                className="wb-proj-icon-btn"
-                onClick={handleClose}
-                aria-label="关闭设置"
-              >
-                <X className="h-4 w-4" />
-              </button>
+        <div className="wb-drawer-scroll wb-drawer-scroll-full">
+          <section className="wb-drawer-section" id="settings-section-translation">
+            <header className="wb-prefs-section-head">
+              <h3>翻译</h3>
+              <p>服务商、密钥与源/目标语言</p>
             </header>
-
-            <div className="wb-drawer-scroll wb-drawer-scroll-full">
-              <section className="wb-drawer-section" id="settings-section-translation">
-                <header className="wb-prefs-section-head">
-                  <h3>翻译</h3>
-                  <p>服务商、密钥与源/目标语言</p>
-                </header>
-                {!isTranslationConfigured && (
-                  <div className="wb-prefs-block ob-settings-hint-block">
-                    <SettingsHint>
-                      上手：选择服务商预设 → 填入 API Key → 点「测试连接」→「保存」。密钥只保存在本机浏览器。
-                    </SettingsHint>
-                  </div>
-                )}
-                <div className="wb-prefs-block">
-                  <TranslationSettings
-                    config={formData}
-                    onConfigChange={onInputChange}
-                    onSelectProvider={onSelectProvider}
-                    onUpdateActiveProfile={onUpdateActiveProfile}
-                    sections="provider"
-                  />
-                </div>
-                <div className="wb-prefs-block">
-                  <h4 className="wb-prefs-block-title">语言</h4>
-                  <TranslationSettings
-                    config={formData}
-                    onConfigChange={onInputChange}
-                    onSelectProvider={onSelectProvider}
-                    onUpdateActiveProfile={onUpdateActiveProfile}
-                    sections="language"
-                  />
-                </div>
-              </section>
-
-              <section className="wb-drawer-section" id="settings-section-transcription">
-                <header className="wb-prefs-section-head">
-                  <h3>转录</h3>
-                  <p>AssemblyAI、字幕长度与热词</p>
-                </header>
-                {!isTranscriptionConfigured && (
-                  <div className="wb-prefs-block ob-settings-hint-block">
-                    <SettingsHint>
-                      音视频路径：填入 AssemblyAI API Key → 导入常见音视频（自动处理音频）→ 点「转录 / 转译」。可配置多个 Key（用 | 分隔）轮询。
-                    </SettingsHint>
-                  </div>
-                )}
-                <div className="wb-prefs-block">
-                  <TranscriptionSettings compact />
-                </div>
-              </section>
-
-              <section className="wb-drawer-section">
-                <header className="wb-prefs-section-head">
-                  <h3>高级参数</h3>
-                  <p>上下文、批次与并发，一般保持默认即可</p>
-                </header>
-                <div className="wb-prefs-block">
-                  <TranslationSettings
-                    config={formData}
-                    onConfigChange={onInputChange}
-                    onSelectProvider={onSelectProvider}
-                    onUpdateActiveProfile={onUpdateActiveProfile}
-                    sections="params"
-                  />
-                </div>
-              </section>
-
-              <section className="wb-drawer-section" id="settings-section-appearance">
-                <header className="wb-prefs-section-head">
-                  <h3>外观</h3>
-                  <p>主题与提示音立即生效，不必点保存</p>
-                </header>
-                <AppearanceSettings />
-              </section>
+            {!isTranslationConfigured && (
+              <div className="wb-prefs-block ob-settings-hint-block">
+                <SettingsHint>
+                  上手：选择服务商预设 → 填入 API Key → 点「测试连接」→「保存」。密钥只保存在本机浏览器。
+                </SettingsHint>
+              </div>
+            )}
+            <div className="wb-prefs-block">
+              <TranslationSettings
+                config={formData}
+                onConfigChange={onInputChange}
+                onSelectProvider={onSelectProvider}
+                onUpdateActiveProfile={onUpdateActiveProfile}
+                sections="provider"
+              />
             </div>
+            <div className="wb-prefs-block">
+              <h4 className="wb-prefs-block-title">语言</h4>
+              <TranslationSettings
+                config={formData}
+                onConfigChange={onInputChange}
+                onSelectProvider={onSelectProvider}
+                onUpdateActiveProfile={onUpdateActiveProfile}
+                sections="language"
+              />
+            </div>
+          </section>
 
-            <footer className="wb-drawer-footer">
-              <button
-                type="button"
-                className="wb-tool"
-                onClick={onTestConnection}
-                disabled={isTesting || !activeProfile.apiKey}
-              >
-                <TestTube className={`h-3.5 w-3.5 ${isTesting ? 'animate-spin' : ''}`} />
-                {isTesting ? '测试中…' : '测试连接'}
-              </button>
-              <div className="wb-prefs-footer-spacer" />
-              <button type="button" className="wb-tool" onClick={handleClose}>
-                关闭
-              </button>
-              <button type="button" className="wb-tool primary" onClick={onSave}>
-                <Save className="h-3.5 w-3.5" />
-                保存
-              </button>
-            </footer>
-          </motion.aside>
+          <section className="wb-drawer-section" id="settings-section-transcription">
+            <header className="wb-prefs-section-head">
+              <h3>转录</h3>
+              <p>AssemblyAI、字幕长度与热词</p>
+            </header>
+            {!isTranscriptionConfigured && (
+              <div className="wb-prefs-block ob-settings-hint-block">
+                <SettingsHint>
+                  音视频路径：填入 AssemblyAI API Key → 导入常见音视频（自动处理音频）→ 点「转录 / 转译」。可配置多个 Key（用 | 分隔）轮询。
+                </SettingsHint>
+              </div>
+            )}
+            <div className="wb-prefs-block">
+              <TranscriptionSettings compact />
+            </div>
+          </section>
 
-          <ConfirmDialog
-            isOpen={showDiscardConfirm}
-            onClose={() => setShowDiscardConfirm(false)}
-            onConfirm={doClose}
-            title="放弃未保存的更改？"
-            message="翻译 API / 语言等修改尚未保存，关闭后将丢失。"
-            confirmText="放弃更改"
-            cancelText="继续编辑"
-            tone="danger"
-          />
-        </>
-      )}
-    </AnimatePresence>
+          <section className="wb-drawer-section">
+            <header className="wb-prefs-section-head">
+              <h3>高级参数</h3>
+              <p>上下文、批次与并发，一般保持默认即可</p>
+            </header>
+            <div className="wb-prefs-block">
+              <TranslationSettings
+                config={formData}
+                onConfigChange={onInputChange}
+                onSelectProvider={onSelectProvider}
+                onUpdateActiveProfile={onUpdateActiveProfile}
+                sections="params"
+              />
+            </div>
+          </section>
+
+          <section className="wb-drawer-section" id="settings-section-appearance">
+            <header className="wb-prefs-section-head">
+              <h3>外观</h3>
+              <p>主题与提示音立即生效，不必点保存</p>
+            </header>
+            <AppearanceSettings />
+          </section>
+        </div>
+
+        <footer className="wb-drawer-footer">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onTestConnection}
+            disabled={isTesting || !activeProfile.apiKey}
+          >
+            <RiTestTubeLine size={14} className={`h-3.5 w-3.5 ${isTesting ? 'animate-spin' : ''}`} />
+            {isTesting ? '测试中…' : '测试连接'}
+          </Button>
+          <div className="wb-prefs-footer-spacer" />
+          <Button type="button" variant="ghost" onClick={handleClose}>
+            关闭
+          </Button>
+          <Button type="button" onClick={onSave}>
+            <RiSaveLine size={14} className="h-3.5 w-3.5" />
+            保存
+          </Button>
+        </footer>
+      </SheetContent>
+
+      <ConfirmDialog
+        isOpen={isOpen && showDiscardConfirm}
+        onClose={() => setShowDiscardConfirm(false)}
+        onConfirm={doClose}
+        title="放弃未保存的更改？"
+        message="翻译 API / 语言等修改尚未保存，关闭后将丢失。"
+        confirmText="放弃更改"
+        cancelText="继续编辑"
+        tone="danger"
+      />
+    </Sheet>
   );
-
-  // Portal 到 body，避免被 m-shell / workbench 层叠上下文裁切或压住
-  if (typeof document !== 'undefined') {
-    return createPortal(sheet, document.body);
-  }
-  return sheet;
 };

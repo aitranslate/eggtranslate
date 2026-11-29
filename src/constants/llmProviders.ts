@@ -32,13 +32,6 @@ export interface LlmProviderPreset {
   requiresKey?: boolean;
   /** 卡片副文案 */
   hint?: string;
-  /** public 下图标路径；无则用通用图标 */
-  iconSrc?: string;
-  /**
-   * 单色 / currentColor 图标：暗色模式下需反白，否则贴在深底上几乎看不见
-   * （有品牌色的 SVG 不要开）
-   */
-  iconMono?: boolean;
 }
 
 /**
@@ -64,7 +57,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     badgeTone: 'free',
     keyUrl: 'https://platform.agnes-ai.com/',
     hint: '免费 Flash',
-    iconSrc: '/icons/providers/agnes.svg',
   },
   {
     id: 'index-translate',
@@ -78,7 +70,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     keyUrl: 'https://github.com/bilibili/Index-Translate',
     // 免 Key 且 CORS 开放，浏览器可直接调；批量建议 ≤10（公共网关约 10s 超时）
     hint: '免 Key · 公开 CORS · 批次建议 ≤10',
-    iconSrc: '/icons/providers/index-translate.svg',
   },
   {
     id: 'deepseek',
@@ -91,7 +82,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     badgeTone: 'recommend',
     keyUrl: 'https://platform.deepseek.com/',
     hint: 'V4 Flash · 翻译够用',
-    iconSrc: '/icons/providers/deepseek.svg',
   },
   {
     id: 'qwen',
@@ -102,7 +92,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     model: 'qwen3.8-flash',
     keyUrl: 'https://dashscope.console.aliyun.com/',
     hint: '3.8 Flash · 低成本',
-    iconSrc: '/icons/providers/qwen.svg',
   },
   {
     id: 'doubao',
@@ -113,7 +102,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     model: 'doubao-seed-2.0-mini',
     keyUrl: 'https://console.volcengine.com/ark',
     hint: 'Seed 2.0 Mini · 可改成接入点 ID',
-    iconSrc: '/icons/providers/doubao.svg',
   },
   {
     id: 'chatgpt',
@@ -125,8 +113,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     model: 'gpt-6-luna',
     keyUrl: 'https://platform.openai.com/api-keys',
     hint: 'GPT-6 Luna · 轻量档',
-    iconSrc: '/icons/providers/chatgpt.svg',
-    iconMono: true,
   },
   {
     id: 'gemini',
@@ -136,7 +122,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     model: 'gemini-3.8-flash',
     keyUrl: 'https://aistudio.google.com/apikey',
     hint: '3.8 Flash · OpenAI 兼容',
-    iconSrc: '/icons/providers/gemini.svg',
   },
   {
     id: 'openrouter',
@@ -147,8 +132,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     model: 'google/gemini-3.8-flash',
     keyUrl: 'https://openrouter.ai/keys',
     hint: '聚合 · 默认 Gemini Flash',
-    iconSrc: '/icons/providers/openrouter.svg',
-    iconMono: true,
   },
   {
     id: 'ollama',
@@ -158,8 +141,6 @@ export const LLM_PROVIDER_PRESETS: LlmProviderPreset[] = [
     model: 'qwen3:8b',
     keyUrl: 'https://ollama.com/',
     hint: '本地 · 需先 ollama pull · Key 可填 ollama',
-    iconSrc: '/icons/providers/ollama.svg',
-    iconMono: true,
   },
 ];
 

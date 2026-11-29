@@ -1,12 +1,7 @@
 /**
- * 任务主按钮：由「接下来该跑哪条产品路径」决定，不因某阶段失败改入口。
- *
- * - 音视频还要识别 → 转译（中断后仍是转译，文案为重转译）
- * - 否则还要翻译 → 翻译
- * - 「仅转录」是旁路，不是识别失败后的唯一恢复口
+ * 任务主按钮：音视频固定「转译」，内部按断点续跑跳过已完成阶段；SRT 固定「翻译」。
  */
 import type { SubtitleFileMetadata } from '@/types';
-import { needsTranscriptionWork } from '@/utils/taskGuards';
 
 export type TaskPrimaryAction = 'cancel' | 'full' | 'translate' | 'idle';
 
@@ -30,13 +25,12 @@ export function resolveTaskPrimary(
     return { action: 'cancel', label: '取消排队', title: '取消排队', enabled: true };
   }
 
-  if (needsTranscriptionWork(file)) {
-    const interrupted = file.phases.transcribing.status === 'failed';
-    const label = interrupted ? '重转译' : '转译';
+  const isAudioVideo = file.fileType === 'audio' || file.fileType === 'video';
+  if (isAudioVideo) {
     return {
       action: 'full',
-      label,
-      title: '转录翻译',
+      label: '转译',
+      title: '转译（识别与翻译断点续跑）',
       enabled: !ui.isBusy,
     };
   }

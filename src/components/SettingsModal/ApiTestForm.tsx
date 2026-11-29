@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useLayoutEffect, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronDown,
-  Eye,
-  EyeOff,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react';
+  RiArrowDownSLine,
+  RiEyeLine,
+  RiEyeOffLine,
+  RiLoaderLine,
+  RiRefreshLine,
+} from '@remixicon/react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { collapseMotion } from '@/motion';
 import toast from 'react-hot-toast';
@@ -18,7 +18,7 @@ import {
   type LlmModelInfo,
 } from '@/utils/listLlmModels';
 import { toastError } from '@/utils/appToast';
-import { Input } from '@/components/ui';
+import { Button, IconButton, Input, Label } from '@/components/ui';
 import { ProviderPresetPicker } from './ProviderPresetPicker';
 import { useTranslationConfigStore } from '@/stores/translationConfigStore';
 
@@ -37,6 +37,7 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
   onUpdateActiveProfile,
 }) => {
   const [showApiKey, setShowApiKey] = useState(false);
+  const fieldId = useId();
   const selectedId = (activeProfile.presetId || activeProfile.id) as LlmProviderId;
 
   const [endpointOpen, setEndpointOpen] = useState(
@@ -56,7 +57,7 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
     bottom?: number;
   } | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const configuredIds = useMemo(() => {
@@ -177,18 +178,20 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
       <div
         ref={menuRef}
         role="listbox"
+        onPointerDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
         style={{
           position: 'fixed',
           left: menuRect.left,
           width: menuRect.width,
           top: menuRect.top,
           bottom: menuRect.bottom,
-          zIndex: 9999,
+          zIndex: 10000,
         }}
-        className="max-h-48 overflow-y-auto rounded-xl border border-[var(--wb-border)] bg-[var(--wb-panel)] shadow-xl"
+        className="max-h-48 overflow-y-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
       >
         {filteredModels.length === 0 ? (
-          <p className="px-3 py-2 text-xs text-[var(--wb-text-3)]">无匹配模型，可继续手填</p>
+          <p className="px-3 py-2 text-xs text-muted-foreground">无匹配模型，可继续手填</p>
         ) : (
           filteredModels.map((m) => {
             const active = m.id === activeProfile.model;
@@ -204,12 +207,12 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
                   setPickerOpen(false);
                   setFilter('');
                 }}
-                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors ${
-                  active ? 'bg-[var(--wb-brand-soft)] text-[var(--wb-brand)]' : 'text-[var(--wb-text)] hover:bg-[var(--wb-panel-2)]'
+                className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors ${
+                  active ? 'bg-accent text-accent-foreground' : 'text-popover-foreground hover:bg-accent/50'
                 }`}
               >
                 <span className="truncate font-mono text-[13px]">{m.id}</span>
-                <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--wb-panel-2)] text-[var(--wb-text-3)]">
+                <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                   {MODEL_KIND_LABEL[m.kind]}
                 </span>
               </button>
@@ -232,52 +235,55 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
       />
 
       <div className="md:col-span-2">
-        <label className="block text-sm font-medium text-[var(--wb-text-2)] mb-2">API 密钥 *</label>
+        <Label htmlFor={`${fieldId}-api-key`} className="mb-2 text-muted-foreground">API 密钥 *</Label>
         <div className="relative">
           <Input
+            id={`${fieldId}-api-key`}
             type={showApiKey ? 'text' : 'password'}
             value={activeProfile.apiKey}
             onChange={(e) => onUpdateActiveProfile({ apiKey: e.target.value })}
             placeholder="粘贴 API Key…"
             autoComplete="off"
-            className="!pr-11"
+            className="pr-11"
           />
-          <button
-            type="button"
+          <IconButton
+            label={showApiKey ? '隐藏密钥' : '显示密钥'}
             onClick={() => setShowApiKey(!showApiKey)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--wb-text-3)] hover:text-[var(--wb-text-2)]"
-            aria-label={showApiKey ? '隐藏密钥' : '显示密钥'}
+            className="absolute right-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground"
           >
-            {showApiKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
+            {showApiKey ? <RiEyeOffLine size={16} className="h-4 w-4" /> : <RiEyeLine size={16} className="h-4 w-4" />}
+          </IconButton>
         </div>
       </div>
 
       <div className="md:col-span-2">
-        <button
+        <Button
           type="button"
+          variant="ghost"
           onClick={() => setEndpointOpen((v) => !v)}
-          className="flex items-center gap-1.5 text-sm text-[var(--wb-text-2)] hover:text-[var(--wb-text)] transition-colors"
+          className="h-auto justify-start gap-1.5 px-0 text-sm font-normal text-muted-foreground hover:bg-transparent hover:text-foreground"
           aria-expanded={endpointOpen}
         >
-          <ChevronDown
+          <RiArrowDownSLine
+            size={16}
             className={`w-4 h-4 transition-transform duration-200 ${endpointOpen ? 'rotate-0' : '-rotate-90'}`}
           />
           接口地址与模型
           {!endpointOpen && (
-            <span className="text-xs text-[var(--wb-text-3)] font-normal truncate max-w-[14rem] sm:max-w-xs">
+            <span className="max-w-[14rem] truncate text-xs font-normal text-muted-foreground sm:max-w-xs">
               · {activeProfile.model || '未设模型'}
             </span>
           )}
-        </button>
+        </Button>
 
         <AnimatePresence initial={false}>
           {endpointOpen && (
             <motion.div {...collapse} className="overflow-hidden">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--wb-text-2)] mb-2">Base URL</label>
+                  <Label htmlFor={`${fieldId}-base-url`} className="mb-2 text-muted-foreground">Base URL</Label>
                   <Input
+                    id={`${fieldId}-base-url`}
                     value={activeProfile.baseURL}
                     onChange={(e) => onUpdateActiveProfile({ baseURL: e.target.value })}
                     placeholder="https://api.example.com/v1"
@@ -285,26 +291,27 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
                 </div>
 
                 <div ref={pickerRef} className="relative">
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <label className="block text-sm font-medium text-[var(--wb-text-2)]">模型</label>
-                    <button
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <Label htmlFor={`${fieldId}-model`} className="text-muted-foreground">模型</Label>
+                    <Button
                       type="button"
+                      variant="link"
                       onClick={onFetchModels}
                       disabled={!canFetch || modelsLoading}
-                      className="inline-flex items-center gap-1 text-xs text-[var(--apple-blue)] hover:opacity-80 disabled:text-[var(--wb-text-3)] disabled:cursor-not-allowed"
+                      className="h-auto gap-1 p-0 text-xs text-foreground no-underline hover:underline"
                     >
                       {modelsLoading ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <RiLoaderLine size={14} className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <RefreshCw className="w-3.5 h-3.5" />
+                        <RiRefreshLine size={14} className="h-3.5 w-3.5" />
                       )}
                       {modelsLoading ? '获取中…' : '获取模型'}
-                    </button>
+                    </Button>
                   </div>
 
-                  <div className="relative">
+                  <div ref={inputRef} className="relative">
                     <Input
-                      ref={inputRef}
+                      id={`${fieldId}-model`}
                       value={activeProfile.model}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -320,24 +327,24 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
                       placeholder={
                         chatModels.length > 0 ? '搜索或手填模型名' : '手填模型名，或点获取模型'
                       }
-                      className="!pr-10"
+                      className="pr-10"
                       autoComplete="off"
                     />
                     {chatModels.length > 0 && (
-                      <button
-                        type="button"
+                      <IconButton
+                        label="打开模型列表"
                         onClick={() => {
                           const willOpen = !pickerOpen;
                           setPickerOpen(willOpen);
                           setFilter(willOpen ? (activeProfile.model || '') : '');
                         }}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[var(--wb-text-3)] hover:text-[var(--wb-text-2)]"
-                        aria-label="打开模型列表"
+                        className="absolute right-1 top-1/2 size-8 -translate-y-1/2 text-muted-foreground"
                       >
-                        <ChevronDown
-                          className={`w-4 h-4 transition-transform ${pickerOpen ? 'rotate-180' : ''}`}
+                        <RiArrowDownSLine
+                          size={16}
+                          className={`h-4 w-4 transition-transform ${pickerOpen ? 'rotate-180' : ''}`}
                         />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 </div>

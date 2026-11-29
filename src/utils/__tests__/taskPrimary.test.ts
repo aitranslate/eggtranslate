@@ -32,8 +32,8 @@ describe('resolveTaskPrimary', () => {
     const primary = resolveTaskPrimary(file, { isQueued: false, isBusy: false });
     expect(primary).toMatchObject({
       action: 'full',
-      label: '重转译',
-      title: '转录翻译',
+      label: '转译',
+      title: '转译（识别与翻译断点续跑）',
       enabled: true,
     });
   });
@@ -45,7 +45,7 @@ describe('resolveTaskPrimary', () => {
     expect(primary.enabled).toBe(true);
   });
 
-  it('switches to 翻译 after transcription is done', () => {
+  it('keeps 转译 after transcription is done', () => {
     const file = avFile({
       entryCount: 10,
       translatedCount: 0,
@@ -57,7 +57,25 @@ describe('resolveTaskPrimary', () => {
       },
     });
     const primary = resolveTaskPrimary(file, { isQueued: false, isBusy: false });
-    expect(primary).toMatchObject({ action: 'translate', label: '翻译', enabled: true });
+    expect(primary).toMatchObject({ action: 'full', label: '转译', enabled: true });
+  });
+
+  it('keeps completed AV tasks on the idempotent 转译 entry', () => {
+    const file = avFile({
+      entryCount: 10,
+      translatedCount: 10,
+      phases: {
+        workflow: 'full',
+        converting: { status: 'completed', progress: 100, tokens: 0 },
+        transcribing: { status: 'completed', progress: 100, tokens: 0 },
+        translating: { status: 'completed', progress: 100, tokens: 0 },
+      },
+    });
+    expect(resolveTaskPrimary(file, { isQueued: false, isBusy: false })).toMatchObject({
+      action: 'full',
+      label: '转译',
+      enabled: true,
+    });
   });
 
   it('disables while busy and becomes 取消排队 when queued', () => {

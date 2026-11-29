@@ -1,163 +1,73 @@
-/**
- * Single color source — loaded FIRST from main.tsx (not via @import into
- * the Tailwind-processed index.css, which can drop :root custom properties).
- *
- * Hierarchy (must stay visible):
- *   bg (chrome shell) → surface (main stage content) → surface-2 (recessed)
- * Borders use border / border-strong hairlines.
- */
-
 :root {
-  /* Neutrals */
-  --palette-bg: #f0f1f4;
-  --palette-surface: #ffffff;
-  --palette-surface-2: #eef0f3;
-  --palette-border: #d8dbe2;
-  --palette-border-strong: #c5cad3;
-  --palette-text: #1f2328;
-  --palette-text-2: #5f6670;
-  --palette-text-3: #878e99;
-  --palette-scroll: #c4c9d1;
-  --palette-scroll-hover: #a7aeb9;
+  --palette-bg: hsl(var(--background));
+  --palette-surface: hsl(var(--card));
+  --palette-surface-2: hsl(var(--muted));
+  --palette-border: hsl(var(--border));
+  --palette-border-strong: hsl(var(--input));
+  --palette-text: hsl(var(--foreground));
+  --palette-text-2: hsl(var(--muted-foreground));
+  --palette-text-3: hsl(var(--muted-foreground));
+  --palette-scroll: hsl(var(--border));
+  --palette-scroll-hover: hsl(var(--input));
 
-  /* Brand */
-  --palette-brand: #0071e3;
-  --palette-brand-hover: #0077ed;
-  --palette-brand-active: #0062cc;
-  --palette-brand-soft: rgba(0, 113, 227, 0.08);
-  --palette-brand-soft-strong: rgba(0, 113, 227, 0.14);
-  --palette-on-brand: #ffffff;
+  --palette-brand: hsl(var(--foreground));
+  --palette-brand-hover: color-mix(in srgb, hsl(var(--foreground)) 88%, transparent);
+  --palette-brand-active: color-mix(in srgb, hsl(var(--foreground)) 78%, transparent);
+  --palette-brand-soft: color-mix(in srgb, hsl(var(--foreground)) 6%, transparent);
+  --palette-brand-soft-strong: color-mix(in srgb, hsl(var(--foreground)) 10%, transparent);
+  --palette-on-brand: hsl(var(--primary-foreground));
 
-  /* Semantic */
-  --palette-success: #34c759;
-  --palette-success-soft: rgba(52, 199, 89, 0.12);
-  --palette-danger: #ff3b30;
-  --palette-danger-soft: rgba(255, 59, 48, 0.1);
-  --palette-warning: #ff9500;
-  --palette-warning-soft: rgba(255, 149, 0, 0.12);
+  --palette-success: #16a34a;
+  --palette-success-soft: rgb(22 163 74 / 12%);
+  --palette-danger: hsl(var(--destructive));
+  --palette-danger-soft: color-mix(in srgb, hsl(var(--destructive)) 10%, transparent);
+  --palette-warning: #d97706;
+  --palette-warning-soft: rgb(217 119 6 / 12%);
+  --palette-shadow: 0 1px 2px rgb(0 0 0 / 5%);
 
-  --palette-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 4px 14px rgba(0, 0, 0, 0.04);
+  --wb-bg: hsl(var(--background));
+  --wb-panel: hsl(var(--card));
+  --wb-panel-2: hsl(var(--muted));
+  --wb-border: hsl(var(--border));
+  --wb-border-strong: hsl(var(--input));
+  --wb-text: hsl(var(--foreground));
+  --wb-text-2: hsl(var(--muted-foreground));
+  --wb-text-3: hsl(var(--muted-foreground));
+  --wb-brand: hsl(var(--foreground));
+  --wb-brand-soft: color-mix(in srgb, hsl(var(--foreground)) 6%, transparent);
+  --wb-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --wb-scroll: hsl(var(--border));
+  --wb-scroll-hover: hsl(var(--input));
 
-  /*
-   * Direct aliases (literal, not only var() chain) so consumers never resolve
-   * against a missing intermediate after CSS tooling rewrites.
-   */
-  --wb-bg: #f0f1f4;
-  --wb-panel: #ffffff;
-  --wb-panel-2: #eef0f3;
-  --wb-border: #d8dbe2;
-  --wb-border-strong: #c5cad3;
-  --wb-text: #1f2328;
-  --wb-text-2: #5f6670;
-  --wb-text-3: #878e99;
-  --wb-brand: #0071e3;
-  --wb-brand-soft: rgba(0, 113, 227, 0.08);
-  --wb-shadow: 0 1px 0 rgba(0, 0, 0, 0.03), 0 4px 14px rgba(0, 0, 0, 0.04);
-  --wb-scroll: #c4c9d1;
-  --wb-scroll-hover: #a7aeb9;
-
-  --apple-bg-primary: #ffffff;
-  --apple-bg-secondary: #f0f1f4;
-  --apple-bg-tertiary: #eef0f3;
-  --apple-text-primary: #1f2328;
-  --apple-text-secondary: #5f6670;
-  --apple-text-tertiary: #878e99;
-  --apple-blue: #0071e3;
-  --apple-blue-hover: #0077ed;
-  --apple-blue-active: #0062cc;
-  --apple-blue-soft: rgba(0, 113, 227, 0.08);
-  --apple-blue-soft-strong: rgba(0, 113, 227, 0.14);
-  --apple-success: #34c759;
-  --apple-success-soft: rgba(52, 199, 89, 0.12);
-  --apple-danger: #ff3b30;
-  --apple-danger-soft: rgba(255, 59, 48, 0.1);
-  --apple-warning: #ff9500;
-  --apple-border-light: #c5cad3;
-  --apple-border-lighter: #d8dbe2;
+  --apple-bg-primary: hsl(var(--background));
+  --apple-bg-secondary: hsl(var(--muted));
+  --apple-bg-tertiary: hsl(var(--secondary));
+  --apple-text-primary: hsl(var(--foreground));
+  --apple-text-secondary: hsl(var(--muted-foreground));
+  --apple-text-tertiary: hsl(var(--muted-foreground));
+  --apple-blue: hsl(var(--foreground));
+  --apple-blue-hover: color-mix(in srgb, hsl(var(--foreground)) 88%, transparent);
+  --apple-blue-active: color-mix(in srgb, hsl(var(--foreground)) 78%, transparent);
+  --apple-blue-soft: color-mix(in srgb, hsl(var(--foreground)) 6%, transparent);
+  --apple-blue-soft-strong: color-mix(in srgb, hsl(var(--foreground)) 10%, transparent);
+  --apple-success: #16a34a;
+  --apple-success-soft: rgb(22 163 74 / 12%);
+  --apple-danger: hsl(var(--destructive));
+  --apple-danger-soft: color-mix(in srgb, hsl(var(--destructive)) 10%, transparent);
+  --apple-warning: #d97706;
+  --apple-border-light: hsl(var(--input));
+  --apple-border-lighter: hsl(var(--border));
 }
 
 html.dark {
-  --palette-bg: #14171c;
-  --palette-surface: #1b1f26;
-  --palette-surface-2: #242a33;
-  --palette-border: #2a303a;
-  --palette-border-strong: #39414d;
-  --palette-text: #e6eaf0;
-  --palette-text-2: #9aa4b2;
-  --palette-text-3: #77818e;
-  --palette-scroll: #3d4450;
-  --palette-scroll-hover: #4d5563;
-  --palette-brand: #2f81f7;
-  --palette-brand-hover: #4c94ff;
-  --palette-brand-active: #1f6feb;
-  --palette-brand-soft: rgba(47, 129, 247, 0.14);
-  --palette-brand-soft-strong: rgba(47, 129, 247, 0.24);
-  --palette-on-brand: #ffffff;
-  --palette-success: #3fb950;
-  --palette-success-soft: rgba(63, 185, 80, 0.16);
-  --palette-danger: #f85149;
-  --palette-danger-soft: rgba(248, 81, 73, 0.16);
-  --palette-warning: #d29922;
-  --palette-warning-soft: rgba(210, 153, 34, 0.16);
-  --palette-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.45);
-
-  --wb-bg: #14171c;
-  --wb-panel: #1b1f26;
-  --wb-panel-2: #242a33;
-  --wb-border: #2a303a;
-  --wb-border-strong: #39414d;
-  --wb-text: #e6eaf0;
-  --wb-text-2: #9aa4b2;
-  --wb-text-3: #77818e;
-  --wb-brand: #2f81f7;
-  --wb-brand-soft: rgba(47, 129, 247, 0.14);
-  --wb-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.45);
-  --wb-scroll: #3d4450;
-  --wb-scroll-hover: #4d5563;
-
-  --apple-bg-primary: #1b1f26;
-  --apple-bg-secondary: #14171c;
-  --apple-bg-tertiary: #242a33;
-  --apple-text-primary: #e6eaf0;
-  --apple-text-secondary: #9aa4b2;
-  --apple-text-tertiary: #77818e;
-  --apple-blue: #2f81f7;
-  --apple-blue-hover: #4c94ff;
-  --apple-blue-active: #1f6feb;
-  --apple-blue-soft: rgba(47, 129, 247, 0.14);
-  --apple-blue-soft-strong: rgba(47, 129, 247, 0.24);
-  --apple-success: #3fb950;
-  --apple-success-soft: rgba(63, 185, 80, 0.16);
-  --apple-danger: #f85149;
-  --apple-danger-soft: rgba(248, 81, 73, 0.16);
-  --apple-warning: #d29922;
-  --apple-border-light: #39414d;
-  --apple-border-lighter: #2a303a;
-
+  --palette-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --wb-shadow: 0 1px 2px rgb(0 0 0 / 30%);
   color-scheme: dark;
 }
 
 .workbench[data-theme='dark'],
 .m-shell[data-theme='dark'] {
-  --palette-bg: #14171c;
-  --palette-surface: #1b1f26;
-  --palette-surface-2: #242a33;
-  --palette-border: #2a303a;
-  --palette-border-strong: #39414d;
-  --palette-text: #e6eaf0;
-  --palette-text-2: #9aa4b2;
-  --palette-text-3: #77818e;
-  --palette-brand: #2f81f7;
-  --palette-brand-soft: rgba(47, 129, 247, 0.14);
-  --wb-bg: #14171c;
-  --wb-panel: #1b1f26;
-  --wb-panel-2: #242a33;
-  --wb-border: #2a303a;
-  --wb-border-strong: #39414d;
-  --wb-text: #e6eaf0;
-  --wb-text-2: #9aa4b2;
-  --wb-text-3: #77818e;
-  --wb-brand: #2f81f7;
-  --wb-brand-soft: rgba(47, 129, 247, 0.14);
+  --palette-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --wb-shadow: 0 1px 2px rgb(0 0 0 / 30%);
   color-scheme: dark;
 }

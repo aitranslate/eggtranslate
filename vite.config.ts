@@ -74,7 +74,7 @@ export default defineConfig(({ command }) => ({
             }
             // 大块 UI 库单独拆，减少主 vendor 解析量
             if (norm.includes('framer-motion')) return 'vendor-framer-motion';
-            if (norm.includes('lucide-react')) return 'vendor-lucide';
+            if (norm.includes('@remixicon')) return 'vendor-remixicon';
             // React 与依赖它的运行时（zustand/hot-toast/…）必须同 chunk。
             // 单独拆 vendor-react 会与 vendor 形成循环依赖（interop 助手 / zustand/react），
             // 运行时 React 为 undefined → reading 'memo' 白屏。

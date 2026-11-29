@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useCallback } from 'react';
-import { Play, Square, Mic, Loader2 } from 'lucide-react';
+import { RiPlayLine, RiStopLine, RiMicLine, RiLoaderLine } from '@remixicon/react';
 import type { SubtitleFileMetadata } from '@/types';
 import { useQueueStore } from '@/stores/queueStore';
 import { dequeueTask } from '@/services/queueService';
@@ -18,6 +18,7 @@ import { useTaskDisplayModel } from '@/hooks/useTaskDisplayModel';
 import type { ExportFormat } from '@/utils/fileExport';
 import toast from 'react-hot-toast';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { Button } from '@/components/ui';
 
 interface MobileTaskDockProps {
   file: SubtitleFileMetadata | null;
@@ -124,33 +125,34 @@ function MobileTaskDockActive({ file }: { file: SubtitleFileMetadata }) {
         </div>
 
         {isAudioVideo && (
-          <button
+          <Button
             type="button"
-            className="m-btn secondary"
+            variant="outline"
+            className="m-btn secondary h-12 min-h-12 rounded-lg px-2 text-sm"
             disabled={!canTranscribe}
             onClick={handleTranscribe}
           >
-            <Mic className="h-4 w-4 shrink-0" />
+            <RiMicLine size={16} className="size-4 shrink-0" />
             <span className="m-btn-label">{transcribeLabel}</span>
-          </button>
+          </Button>
         )}
 
-        <button
+        <Button
           type="button"
-          className={`m-btn primary ${isQueued ? 'muted' : ''}`}
+          className={`m-btn primary h-12 min-h-12 rounded-lg px-2 text-sm ${isQueued ? 'muted opacity-85' : ''}`}
           disabled={!primary.enabled && !isQueued}
           onClick={handlePrimary}
           data-testid="mobile-dock-primary"
         >
           {isBusy && !isQueued ? (
-            <Loader2 className="h-4 w-4 m-spin shrink-0" />
+            <RiLoaderLine size={16} className="m-spin size-4 shrink-0" />
           ) : isQueued ? (
-            <Square className="h-3.5 w-3.5 shrink-0" />
+            <RiStopLine size={14} className="size-3.5 shrink-0" />
           ) : (
-            <Play className="h-4 w-4 shrink-0" />
+            <RiPlayLine size={16} className="size-4 shrink-0" />
           )}
           <span className="m-btn-label">{primary.label}</span>
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -6,8 +6,8 @@
  * SettingsModal 等 portal 到 body 时仍能读到 :root 上的 --wb-*。
  */
 :root {
-  --wb-sidebar-w: 288px;
-  --wb-top-h: 44px;
+  --wb-sidebar-w: 280px;
+  --wb-top-h: 48px;
   /* 客户端控件语言：等宽数字、小圆角 */
   --wb-font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Code", Consolas, monospace;
   --wb-radius-ctl: 6px;
@@ -28,7 +28,7 @@
   color: var(--wb-text);
   font-family: var(--apple-font-stack);
   -webkit-font-smoothing: antialiased;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* 隐藏的 file input 不得占 grid 槽位（否则会挤出隐式行） */
@@ -56,8 +56,8 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 0 10px 0 14px;
-  background: var(--wb-bg);
-  border-bottom: 1px solid var(--wb-border-strong);
+  background: var(--wb-panel);
+  border-bottom: 1px solid var(--wb-border);
   z-index: 20;
   height: var(--wb-top-h);
   min-height: var(--wb-top-h);
@@ -101,9 +101,9 @@
 }
 
 .wb-brand-logo {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
   flex-shrink: 0;
   object-fit: contain;
   display: block;
@@ -179,8 +179,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 9px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: var(--wb-radius-ctl);
   border: 1px solid transparent;
   background: transparent;
@@ -200,7 +200,7 @@
 /* 仅图标 */
 .wb-nav-btn-icon {
   position: relative;
-  width: 28px;
+  width: 32px;
   padding: 0;
 }
 
@@ -268,9 +268,9 @@
 }
 
 .wb-seg.wb-seg-nav button {
-  height: 26px;
-  padding: 0 11px;
-  font-size: 12.5px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
   border-radius: 5px;
 }
 
@@ -287,8 +287,8 @@
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  background: var(--wb-bg);
-  border-right: 1px solid var(--wb-border-strong);
+  background: var(--wb-panel);
+  border-right: 1px solid var(--wb-border);
 }
 
 .wb-tasks {
@@ -334,11 +334,11 @@
 }
 
 .wb-tasks-head h2 {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--wb-text-3);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--wb-text-2);
+  letter-spacing: normal;
+  text-transform: none;
   margin: 0;
 }
 
@@ -361,8 +361,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -472,29 +472,25 @@
   background: var(--wb-panel-2);
 }
 
-/* 选中：灰壳上的白色凸起块 + 左 2px 品牌条（客户端列表语言） */
 .wb-proj.is-selected {
   background: var(--wb-panel);
   box-shadow: inset 0 0 0 1px var(--wb-border);
 }
 
 .wb-proj.is-selected::before {
-  background: var(--wb-brand);
-  top: 8px;
-  bottom: 8px;
+  background: transparent;
 }
 
-/* 暗色选中：同一模型——壳更暗、内容面更亮 */
 html.dark .wb-proj.is-selected,
 .workbench[data-theme='dark'] .wb-proj.is-selected {
   background: var(--wb-panel);
-  box-shadow: inset 0 0 0 1px var(--wb-border-strong);
+  box-shadow: inset 0 0 0 1px var(--wb-border);
 }
 
 html.dark .wb-proj-tool.primary,
 .workbench[data-theme='dark'] .wb-proj-tool.primary {
   background: var(--wb-panel) !important;
-  color: var(--wb-text-2) !important;
+  color: var(--wb-text) !important;
   border: 1px solid var(--wb-border) !important;
   box-shadow: none !important;
 }
@@ -536,9 +532,9 @@ html.dark .wb-proj-tool.primary:disabled,
 }
 
 .wb-proj.is-selected .wb-proj-ico {
-  background: var(--wb-brand-soft);
-  border-color: color-mix(in srgb, var(--wb-brand) 22%, transparent);
-  color: var(--wb-brand);
+  background: var(--wb-panel);
+  border-color: var(--wb-border);
+  color: var(--wb-text);
 }
 
 .wb-proj-type-svg {
@@ -738,6 +734,7 @@ html.dark .wb-proj-tool.primary:disabled,
 }
 
 .wb-proj-rail {
+  width: calc(100% - 48px);
   height: 2px;
   margin: 0 10px 6px 38px;
   background: var(--wb-border);
@@ -870,7 +867,7 @@ html.dark .wb-proj-tool.primary:disabled,
   gap: 4px;
   flex: 0 1 auto;
   min-width: 0;
-  max-width: 46%;
+  max-width: 40%;
   font-size: 12px;
   color: var(--wb-text-3);
 }
@@ -1108,10 +1105,10 @@ html.dark .wb-proj-tool.primary:disabled,
   padding: 5px 16px;
   border-bottom: 1px solid var(--wb-border);
   background: var(--wb-panel);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--wb-text-3);
   flex-shrink: 0;
   align-items: center;
@@ -1549,7 +1546,7 @@ html.dark .se-row-editing,
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--wb-panel);
+  background: var(--wb-bg);
   position: relative;
   overflow: hidden;
 }
@@ -1636,9 +1633,9 @@ html.dark .se-row-editing,
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
-  padding: 0 12px 0 14px;
-  border-radius: 7px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 6px;
   border: none;
   background: var(--wb-brand);
   color: var(--palette-on-brand);
@@ -1665,8 +1662,8 @@ html.dark .se-row-editing,
   font-family: var(--wb-font-mono);
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.18);
-  color: rgba(255, 255, 255, 0.92);
+  background: color-mix(in srgb, var(--palette-on-brand) 16%, transparent);
+  color: var(--palette-on-brand);
 }
 
 .wb-stage-cta.secondary {
@@ -1790,10 +1787,10 @@ html.dark .se-row-editing,
 .wb-seg {
   display: inline-flex;
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   border-radius: 8px;
   background: var(--wb-panel-2);
-  border: 1px solid var(--wb-border);
+  border: 1px solid transparent;
 }
 
 .wb-seg button {
@@ -1820,10 +1817,7 @@ html.dark .se-row-editing,
 .wb-seg button.is-active {
   background: var(--wb-panel);
   color: var(--wb-text);
-  /* 内容面凸起 + 内嵌发丝边（与侧栏选中行同一语言） */
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.06),
-    inset 0 0 0 1px var(--wb-border);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
 }
 
 /* Compact tool buttons (match project list) */
@@ -1832,10 +1826,10 @@ html.dark .se-row-editing,
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 32px;
+  height: 36px;
   padding: 0 12px;
-  border-radius: 7px;
   border: 1px solid var(--wb-border);
+  border-radius: 6px;
   background: var(--wb-panel);
   color: var(--wb-text-2);
   font-size: 13.5px;
@@ -1884,33 +1878,6 @@ html.dark .se-row-editing,
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-}
-
-/* Face inputs：白底细边（方案 A），与术语/历史/设置统一 */
-
-.wb-surface-input,
-.wb-panel .apple-input {
-  background: var(--wb-panel) !important;
-  border: 1px solid var(--wb-border) !important;
-  border-radius: 7px !important;
-  height: 36px !important;
-  min-height: 36px !important;
-  font-size: 14.5px !important;
-  color: var(--wb-text) !important;
-  box-shadow: none !important;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease !important;
-}
-
-.wb-surface-input:hover,
-.wb-panel .apple-input:hover {
-  border-color: var(--wb-border-strong) !important;
-}
-
-.wb-surface-input:focus,
-.wb-panel .apple-input:focus {
-  background: var(--wb-panel) !important;
-  border-color: var(--wb-brand) !important;
-  box-shadow: 0 0 0 3px var(--wb-brand-soft) !important;
 }
 
 .wb-search {
@@ -2359,12 +2326,12 @@ html.dark .wb-drawer {
 .wb-tool-danger-fill {
   background: var(--apple-danger, #ff3b30) !important;
   border-color: transparent !important;
-  color: #fff !important;
+  color: var(--palette-on-brand) !important;
 }
 
 .wb-tool-danger-fill:hover:not(:disabled) {
   background: #e0352b !important;
-  color: #fff !important;
+  color: var(--palette-on-brand) !important;
 }
 
 html.dark .wb-alert {
@@ -2499,7 +2466,7 @@ html.dark .wb-alert {
   font-weight: 600 !important;
 }
 
-/* 导入文本域：压过 .wb-panel .apple-input 的 36px 定高，给足行高与字号 */
+/* 导入文本域：保留多行高度与排版 */
 .wb-panel textarea.wb-import-area {
   height: auto !important;
   min-height: 96px !important;
@@ -2905,8 +2872,8 @@ html.dark .wb-term-inline:focus,
 }
 
 .wb-provider-icon-fallback {
-  background: rgba(0, 0, 0, 0.06);
-  color: #4b5563;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
 }
 
 html.dark .wb-provider-icon-wrap.is-mono .wb-provider-icon,
@@ -2918,50 +2885,8 @@ html.dark .wb-provider-icon-wrap.is-mono .wb-provider-icon,
 
 html.dark .wb-provider-icon-fallback,
 .workbench[data-theme='dark'] .wb-provider-icon-fallback {
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.88);
-}
-
-/* ── Dark: 层级全部走 token（壳 --wb-bg / 内容 --wb-panel / 控件 --wb-panel-2） ── */
-html.dark .apple-button {
-  background-color: var(--apple-blue);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-html.dark .apple-button:hover {
-  background-color: var(--apple-blue-hover);
-  box-shadow: 0 2px 10px var(--apple-blue-soft-strong);
-}
-
-html.dark .apple-button-secondary {
-  background-color: var(--apple-bg-secondary);
-  color: var(--wb-text);
-  border-color: var(--wb-border-strong);
-}
-
-html.dark .apple-button-ghost {
-  color: var(--wb-text-2);
-}
-
-html.dark .apple-button-ghost:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: var(--wb-text);
-}
-
-html.dark .apple-input {
-  background-color: var(--apple-bg-primary);
-  border-color: var(--apple-border-lighter);
-  color: var(--apple-text-primary);
-}
-
-html.dark .apple-input:hover {
-  border-color: var(--apple-border-light);
-}
-
-html.dark .apple-input:focus {
-  background-color: var(--apple-bg-primary);
-  border-color: var(--apple-blue);
-  box-shadow: 0 0 0 3px var(--apple-blue-soft-strong);
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
 }
 
 /* 暗色：色值已在 palette 统一；此处仅 color-scheme */

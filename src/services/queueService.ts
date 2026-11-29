@@ -53,12 +53,12 @@ function notifyTaskOutcome(fileId: string): void {
 
 let isProcessNextScheduled = false;
 
-export function enqueueTask(fileId: string): void {
+export function enqueueTask(fileId: string, options?: { allowCompleted?: boolean }): void {
   const queue = useQueueStore.getState().taskQueue;
   if (queue.includes(fileId) || useQueueStore.getState().activeTaskId === fileId) return;
   const file = useFilesStore.getState().getFile(fileId);
   if (!file) return;
-  if (isTaskCompleted(file)) return;
+  if (!options?.allowCompleted && isTaskCompleted(file)) return;
 
   useQueueStore.getState().setTaskQueue([...queue, fileId]);
   // 开始 / 全部开始：真正入队时轻确认（批量入队由 confirm 去抖压成一声）

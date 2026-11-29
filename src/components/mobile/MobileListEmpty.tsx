@@ -2,7 +2,8 @@
  * 列表空态：未配置 / 已配置共用一块面，不再叠 banner + hero + 「暂无项目」。
  */
 
-import { Settings, Sparkles, Upload } from 'lucide-react';
+import { RiSettings3Line, RiSparklingLine, RiUploadLine } from '@remixicon/react';
+import { Button } from '@/components/ui';
 
 interface MobileListEmptyProps {
   isConfigured: boolean;
@@ -32,39 +33,46 @@ export function MobileListEmpty({
 
       {isConfigured ? (
         <>
-          <button type="button" className="m-hero-primary" onClick={onImport}>
-            <Upload className="h-5 w-5" />
+          <Button type="button" className="m-hero-primary h-12 rounded-lg text-[15px]" onClick={onImport}>
+            <RiUploadLine size={20} className="size-5" />
             导入文件
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="m-hero-secondary"
+            variant="outline"
+            className="m-hero-secondary h-12 rounded-lg text-[15px]"
             onClick={onSample}
             disabled={sampleLoading}
           >
-            <Sparkles className="h-4 w-4" />
+            <RiSparklingLine size={16} className="size-4" />
             {sampleLoading ? '导入中…' : '试用示例字幕'}
-          </button>
+          </Button>
         </>
       ) : (
         <>
-          <button type="button" className="m-hero-primary" onClick={onConfigure}>
-            <Settings className="h-5 w-5" />
+          <Button type="button" className="m-hero-primary h-12 rounded-lg text-[15px]" onClick={onConfigure}>
+            <RiSettings3Line size={20} className="size-5" />
             配置 API
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="m-hero-secondary"
+            variant="outline"
+            className="m-hero-secondary h-12 rounded-lg text-[15px]"
             onClick={onSample}
             disabled={sampleLoading}
           >
-            <Sparkles className="h-4 w-4" />
+            <RiSparklingLine size={16} className="size-4" />
             {sampleLoading ? '导入中…' : '试用示例字幕'}
-          </button>
-          <button type="button" className="m-hero-secondary" onClick={onImport}>
-            <Upload className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="m-hero-secondary h-12 rounded-lg text-[15px]"
+            onClick={onImport}
+          >
+            <RiUploadLine size={16} className="size-4" />
             导入文件
-          </button>
+          </Button>
         </>
       )}
     </div>

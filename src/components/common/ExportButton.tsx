@@ -3,14 +3,15 @@
  *
  * 两种变体：
  * - variant="icon"   单文件图标按钮（Download 图标，w-8 h-8）
- * - variant="button"  批量文字按钮（图标 + "全部导出"，apple-button-secondary 样式）
+ * - variant="button"  批量文字按钮（图标 + "全部导出"，outline 样式）
  *
  * 交互：点击按钮 → 弹出导出格式菜单（Portal 渲染到 body）→ 选择格式后触发 onSelect(format)
  * 记住上次选择的导出格式（localStorage）
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Download } from 'lucide-react';
+import { RiDownloadLine } from '@remixicon/react';
+import { Button, IconButton } from '@/components/ui';
 import type { ExportFormat } from '@/utils/fileExport';
 import { ExportMenu } from './ExportMenu';
 import { readLastExportFormat, writeLastExportFormat } from '@/utils/uxHelpers';
@@ -70,16 +71,15 @@ export const ExportButton: React.FC<ExportButtonProps> = ({
   if (variant === 'icon') {
     return (
       <div className="relative inline-flex" onClick={(e) => e.stopPropagation()}>
-        <button
+        <IconButton
           ref={buttonRef}
+          label={title}
           onClick={toggleMenu}
           disabled={disabled}
           className={className || 'wb-icon-btn'}
-          title={title}
-          aria-label={title}
         >
-          <Download className="w-3.5 h-3.5" />
-        </button>
+          <RiDownloadLine size={14} />
+        </IconButton>
         <ExportMenu
           isOpen={open}
           onClose={() => setOpen(false)}
@@ -95,15 +95,16 @@ export const ExportButton: React.FC<ExportButtonProps> = ({
   // 文字变体：批量导出按钮（与"清空"同风格）
   return (
     <div className="relative inline-flex">
-      <button
+      <Button
         ref={buttonRef}
         onClick={toggleMenu}
         disabled={disabled}
-        className="apple-button apple-button-secondary px-5 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+        variant="outline"
+        className="px-5"
       >
-        <Download className="h-4 w-4" />
+        <RiDownloadLine size={16} className="h-4 w-4" />
         <span>全部导出</span>
-      </button>
+      </Button>
       <ExportMenu
         isOpen={open}
         onClose={() => setOpen(false)}

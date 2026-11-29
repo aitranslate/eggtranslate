@@ -8,14 +8,14 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
-  BookOpen,
-  FolderKanban,
-  History,
-  Settings,
-  Trash2,
-  Upload,
-} from 'lucide-react';
+  RiArrowLeftLine,
+  RiBookOpenLine,
+  RiFolderLine,
+  RiHistoryLine,
+  RiSettings3Line,
+  RiDeleteBinLine,
+  RiUploadLine,
+} from '@remixicon/react';
 import toast from 'react-hot-toast';
 import { SubtitleEditor } from '@/components/SubtitleEditor';
 import {
@@ -43,6 +43,7 @@ import { importSampleSubtitle } from '@/utils/importSampleSubtitle';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import type { ExportFormat } from '@/utils/fileExport';
 import type { SubtitleFileMetadata } from '@/types';
+import { Badge, Button, IconButton } from '@/components/ui';
 
 export interface MobileShellProps {
   openFilePicker: () => void;
@@ -180,14 +181,14 @@ export const MobileShell: React.FC<MobileShellProps> = ({ openFilePicker, fileIn
         {inDetail ? (
           <>
             <div className="m-top-left">
-              <button
-                type="button"
-                className="m-icon-btn"
+              <IconButton
+                label="返回"
+                className="m-icon-btn size-11 rounded-xl"
                 onClick={handleBack}
                 aria-label="返回"
               >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
+                <RiArrowLeftLine size={20} className="size-5" />
+              </IconButton>
               <h1 className="m-top-title">{title}</h1>
             </div>
             <div className="m-top-right">
@@ -199,66 +200,89 @@ export const MobileShell: React.FC<MobileShellProps> = ({ openFilePicker, fileIn
                   onSelect={(fmt) => void handleExport(fmt)}
                 />
               </div>
-              <button
-                type="button"
-                className={`m-icon-btn ${!isConfigured ? 'warn' : ''}`}
+              <IconButton
+                label="设置"
+                className={`m-icon-btn size-11 rounded-xl ${!isConfigured ? 'warn text-amber-600 dark:text-amber-500' : ''}`}
                 onClick={() => openSettings()}
                 aria-label="设置"
               >
-                <Settings className="h-5 w-5" />
-                {!isConfigured && <span className="m-dot-warn" />}
-              </button>
+                <RiSettings3Line size={20} className="size-5" />
+                {!isConfigured && (
+                  <Badge
+                    variant="secondary"
+                    className="m-dot-warn size-1.5 rounded-full border-0 bg-amber-500 p-0"
+                    aria-hidden
+                  />
+                )}
+              </IconButton>
             </div>
           </>
         ) : (
           <>
             <nav className="m-nav" aria-label="主导航">
-              <button
+              <Button
                 type="button"
-                className={`m-nav-item ${stage === 'editor' ? 'is-active' : ''}`}
+                variant="ghost"
+                size="sm"
+                className={`m-nav-item h-9 min-h-9 flex-1 rounded-lg px-2 text-[13px] font-medium ${stage === 'editor' ? 'is-active bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
                 onClick={openEditor}
               >
-                <FolderKanban className="h-3.5 w-3.5" />
+                <RiFolderLine size={14} className="size-3.5" />
                 项目
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={`m-nav-item ${stage === 'terms' ? 'is-active' : ''}`}
+                variant="ghost"
+                size="sm"
+                className={`m-nav-item h-9 min-h-9 flex-1 rounded-lg px-2 text-[13px] font-medium ${stage === 'terms' ? 'is-active bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
                 onClick={openTerms}
               >
-                <BookOpen className="h-3.5 w-3.5" />
+                <RiBookOpenLine size={14} className="size-3.5" />
                 术语{termsCount > 0 ? ` ${termsCount}` : ''}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
-                className={`m-nav-item ${stage === 'history' ? 'is-active' : ''}`}
+                variant="ghost"
+                size="sm"
+                className={`m-nav-item h-9 min-h-9 flex-1 rounded-lg px-2 text-[13px] font-medium ${stage === 'history' ? 'is-active bg-background text-foreground shadow-sm' : 'text-muted-foreground'}`}
                 onClick={openHistory}
               >
-                <History className="h-3.5 w-3.5" />
+                <RiHistoryLine size={14} className="size-3.5" />
                 历史{historyCount > 0 ? ` ${historyCount}` : ''}
-              </button>
+              </Button>
             </nav>
             <h1 className="m-top-title m-top-title-sr">{title}</h1>
             <div className="m-top-right">
-              <button
-                type="button"
-                className={`m-icon-btn ${!isConfigured ? 'warn' : ''}`}
+              <IconButton
+                label="设置"
+                className={`m-icon-btn size-11 rounded-xl ${!isConfigured ? 'warn text-amber-600 dark:text-amber-500' : ''}`}
                 onClick={() => openSettings()}
                 aria-label="设置"
               >
-                <Settings className="h-5 w-5" />
-                {!isConfigured && <span className="m-dot-warn" />}
-              </button>
+                <RiSettings3Line size={20} className="size-5" />
+                {!isConfigured && (
+                  <Badge
+                    variant="secondary"
+                    className="m-dot-warn size-1.5 rounded-full border-0 bg-amber-500 p-0"
+                    aria-hidden
+                  />
+                )}
+              </IconButton>
             </div>
           </>
         )}
       </header>
 
       {!isConfigured && inList && hasTasks && (
-        <button type="button" className="m-banner" onClick={() => openSettings('translation')}>
+        <Button
+          type="button"
+          variant="ghost"
+          className="m-banner h-auto w-full justify-between rounded-none border-0 border-b border-border bg-amber-500/10 px-4 py-2.5 text-left text-[13px] font-medium text-foreground"
+          onClick={() => openSettings('translation')}
+        >
           <span>未配置翻译 API，点此设置</span>
-          <Settings className="h-3.5 w-3.5 opacity-70" />
-        </button>
+          <RiSettings3Line size={14} className="size-3.5 opacity-70" />
+        </Button>
       )}
 
       <main className="m-main">
@@ -291,25 +315,29 @@ export const MobileShell: React.FC<MobileShellProps> = ({ openFilePicker, fileIn
             ) : (
               <>
                 <div className="m-list-tools">
-                  <button type="button" className="m-chip-btn primary" onClick={openFilePicker}>
-                    <Upload className="h-3.5 w-3.5" />
+                  <Button type="button" size="sm" className="m-chip-btn h-9 rounded-lg px-3 text-[13px]" onClick={openFilePicker}>
+                    <RiUploadLine size={14} className="size-3.5" />
                     导入
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="m-chip-btn"
+                    variant="outline"
+                    size="sm"
+                    className="m-chip-btn h-9 rounded-lg px-3 text-[13px]"
                     onClick={() => startAllUncompleted()}
                   >
                     全部开始
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
-                    className="m-chip-btn"
+                    variant="outline"
+                    size="sm"
+                    className="m-chip-btn h-9 rounded-lg px-3 text-[13px]"
                     onClick={() => setShowClearConfirm(true)}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <RiDeleteBinLine size={14} className="size-3.5" />
                     清空
-                  </button>
+                  </Button>
                 </div>
 
                 <div className="m-task-list">

@@ -5,17 +5,26 @@ import {
   findHistoryEntry,
   resolveHistoryStatus,
 } from '@/utils/historyHelpers';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { backdropFade, overlayPanelMotion } from '@/motion';
 import {
-  Trash2,
-  Calendar,
-  FileText,
-  BarChart3,
-  Search
-} from 'lucide-react';
+  RiDeleteBinLine,
+  RiCalendarLine,
+  RiFileTextLine,
+  RiBarChartLine,
+  RiSearchLine,
+} from '@remixicon/react';
 import toast from 'react-hot-toast';
-import { Button } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Input,
+  Separator,
+} from '@/components/ui';
 import { getBaseName, exportEntries, buildEntriesZip } from '@/services/SubtitleExporter';
 import { downloadZipFile, downloadSubtitleFile, type ExportFormat } from '@/utils/fileExport';
 import { ExportButton } from '@/components/common/ExportButton';
@@ -46,10 +55,6 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
-  const reduceMotion = useReducedMotion();
-  const maskMotion = backdropFade(reduceMotion);
-  const panelMotion = overlayPanelMotion(reduceMotion);
-
   const stats = calculateHistoryStats(history);
 
   const filteredHistory = React.useMemo(() => {
@@ -125,130 +130,148 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
 
   const body = (
     <>
-      <div className={variant === 'panel' ? 'wb-panel-header' : 'flex items-center justify-between mb-6'}>
-        <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className={variant === 'panel' ? 'wb-panel-title' : 'apple-heading-medium'}>
-            历史
-          </h2>
-          <span className="wb-panel-chip">{history.length}</span>
+      <div className={variant === 'panel' ? 'wb-panel-header' : 'flex items-center justify-between gap-4 border-b pb-4'}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          {variant === 'modal' ? (
+            <DialogTitle asChild>
+              <h2 className="text-base font-semibold tracking-tight">历史</h2>
+            </DialogTitle>
+          ) : (
+            <h2 className="wb-panel-title">历史</h2>
+          )}
+          <Badge variant="secondary" className="wb-panel-chip rounded-md px-1.5 py-0 text-xs tabular-nums">
+            {history.length}
+          </Badge>
         </div>
         {variant === 'modal' && onClose && (
-          <Button variant="ghost" size="sm" onClick={onClose}>关闭</Button>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" size="sm">关闭</Button>
+          </DialogClose>
         )}
       </div>
 
-      <div className={variant === 'panel' ? 'wb-panel-body is-sheet' : ''}>
-        <div className="wb-sheet">
-          <div className="wb-stats in-sheet">
-            <div>
-              <div className="val">
+      <div className={variant === 'panel' ? 'wb-panel-body is-sheet' : 'overflow-hidden'}>
+        <Card className="wb-sheet flex-1 gap-0 overflow-hidden rounded-lg border-border bg-card py-0 shadow-none">
+          <div className="wb-stats in-sheet grid-cols-2 gap-px overflow-hidden rounded-none border-border bg-border sm:grid-cols-4">
+            <div className="bg-card px-3 py-2.5">
+              <div className="val text-lg font-semibold tabular-nums text-foreground">
                 <CountUp value={stats.total} duration={0.7} />
               </div>
-              <div className="lbl">记录</div>
+              <div className="lbl text-xs text-muted-foreground">记录</div>
             </div>
-            <div>
-              <div className="val blue">
+            <div className="bg-card px-3 py-2.5">
+              <div className="val text-lg font-semibold tabular-nums text-foreground">
                 <CountUp value={stats.totalTokens} duration={0.7} />
               </div>
-              <div className="lbl">总 Token</div>
+              <div className="lbl text-xs text-muted-foreground">总 Token</div>
             </div>
-            <div>
-              <div className="val green">
+            <div className="bg-card px-3 py-2.5">
+              <div className="val text-lg font-semibold tabular-nums text-foreground">
                 <CountUp
                   value={history.length > 0 ? Math.round(stats.totalTokens / stats.total) : 0}
                   duration={0.7}
                 />
               </div>
-              <div className="lbl">平均 Token</div>
+              <div className="lbl text-xs text-muted-foreground">平均 Token</div>
             </div>
-            <div>
-              <div className="val purple">
+            <div className="bg-card px-3 py-2.5">
+              <div className="val text-lg font-semibold tabular-nums text-foreground">
                 <CountUp
                   value={history.reduce((sum, entry) => sum + entry.completedCount, 0)}
                   duration={0.7}
                 />
               </div>
-              <div className="lbl">总字幕</div>
+              <div className="lbl text-xs text-muted-foreground">总字幕</div>
             </div>
           </div>
 
-          <div className="wb-sheet-toolbar">
-            <div className="wb-search">
-              <Search />
-              <input
+          <div className="wb-sheet-toolbar gap-2 px-4 py-3">
+            <div className="wb-search min-w-40 max-w-sm">
+              <RiSearchLine size={14} aria-hidden />
+              <Input
                 type="text"
                 placeholder="搜索文件名…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-8 rounded-md border-input bg-background pl-8 text-sm shadow-none focus-visible:ring-1"
               />
             </div>
-            <button
+            <Button
               type="button"
-              className="wb-tool danger wb-toolbar-end"
+              variant="ghost"
+              size="sm"
+              className="wb-tool danger wb-toolbar-end text-destructive hover:bg-destructive/10 hover:text-destructive"
               onClick={onClear}
               disabled={history.length === 0}
             >
-              <Trash2 className="h-3.5 w-3.5" />
+              <RiDeleteBinLine size={14} className="h-3.5 w-3.5" />
               清空
-            </button>
+            </Button>
           </div>
 
           <div className="wb-sheet-scroll">
             {filteredHistory.length === 0 ? (
-              <div className="wb-empty">
+              <div className="wb-empty px-4 py-10 text-sm text-muted-foreground">
                 {searchTerm ? '没有匹配的记录' : '暂无历史记录'}
               </div>
             ) : (
-              <div className="wb-hist-list in-sheet">
-                {filteredHistory.map((entry) => {
+              <div className="wb-hist-list in-sheet rounded-none border-0 bg-card">
+                {filteredHistory.map((entry, index) => {
                   const status = resolveHistoryStatus(entry);
                   return (
-                  <div key={entry.taskId} className="wb-hist-row">
-                    <div className="min-w-0">
-                      <div className="wb-hist-name-row">
-                        <div className="wb-hist-name" title={entry.filename}>
-                          <FileText className="inline-block w-3.5 h-3.5 mr-1.5 opacity-50 align-[-2px]" />
-                          {entry.filename}
+                    <React.Fragment key={entry.taskId}>
+                    <div className="wb-hist-row bg-card px-4 py-3 transition-colors hover:bg-muted/50">
+                      <div className="min-w-0">
+                        <div className="wb-hist-name-row gap-2">
+                          <div className="wb-hist-name text-sm font-medium text-foreground" title={entry.filename}>
+                            <RiFileTextLine size={14} className="mr-1.5 inline-block h-3.5 w-3.5 text-muted-foreground" />
+                            {entry.filename}
+                          </div>
+                          <Badge
+                            variant={status.kind === 'translated' ? 'secondary' : 'outline'}
+                            className={`wb-hist-status is-${status.kind} h-5 rounded border-border px-1.5 text-[11px] font-normal`}
+                          >
+                            {status.label}
+                          </Badge>
                         </div>
-                        <span className={`wb-hist-status is-${status.kind}`}>
-                          {status.label}
-                        </span>
+                        <div className="wb-hist-meta mt-1 gap-2 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <RiBarChartLine size={12} className="h-3 w-3" />
+                            {entry.completedCount} 条
+                          </span>
+                          <span>{entry.totalTokens.toLocaleString()} tok</span>
+                          <span className="inline-flex items-center gap-1">
+                            <RiCalendarLine size={12} className="h-3 w-3" />
+                            {formatDate(entry.timestamp)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="wb-hist-meta">
-                        <span className="inline-flex items-center gap-1">
-                          <BarChart3 className="h-3 w-3" />
-                          {entry.completedCount} 条
-                        </span>
-                        <span>{entry.totalTokens.toLocaleString()} tok</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {formatDate(entry.timestamp)}
-                        </span>
+                      <div className="wb-hist-acts gap-1">
+                        <ExportButton
+                          variant="icon"
+                          disabled={!entry.subtitle_entries?.length}
+                          hasTranslation={!!entry.subtitle_entries?.some(e => e.translatedText && e.translatedText.trim() !== '')}
+                          onSelect={(format) => handleExport(entry, format)}
+                        />
+                        <IconButton
+                          label="删除"
+                          variant="ghost"
+                          size="sm"
+                          className="wb-proj-icon-btn danger text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => onDelete(entry.taskId)}
+                        >
+                          <RiDeleteBinLine size={14} className="h-3.5 w-3.5" />
+                        </IconButton>
                       </div>
                     </div>
-                    <div className="wb-hist-acts">
-                      <ExportButton
-                        variant="icon"
-                        disabled={!entry.subtitle_entries?.length}
-                        hasTranslation={!!entry.subtitle_entries?.some(e => e.translatedText && e.translatedText.trim() !== '')}
-                        onSelect={(format) => handleExport(entry, format)}
-                      />
-                      <button
-                        type="button"
-                        className="wb-proj-icon-btn danger"
-                        onClick={() => onDelete(entry.taskId)}
-                        title="删除"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
+                    {index < filteredHistory.length - 1 && <Separator className="bg-border" />}
+                    </React.Fragment>
                   );
                 })}
               </div>
             )}
           </div>
-        </div>
+        </Card>
       </div>
     </>
   );
@@ -291,21 +314,24 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
 
   return (
     <>
-      <AnimatePresence>
-        <motion.div
-          {...maskMotion}
-          className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 z-50"
-          onClick={onClose}
+      <Dialog
+        open={isOpen}
+        modal={!showClearConfirm && !showDeleteConfirm}
+        onOpenChange={(open) => {
+          if (!open) onClose?.();
+        }}
+      >
+        <DialogContent
+          showCloseButton={false}
+          aria-describedby={undefined}
+          onInteractOutside={(event) => {
+            if (showClearConfirm || showDeleteConfirm) event.preventDefault();
+          }}
+          className="flex max-h-[90vh] flex-col gap-4 overflow-hidden rounded-xl border-border bg-card p-5 text-card-foreground shadow-lg sm:max-w-[680px]"
         >
-          <motion.div
-            {...panelMotion}
-            className="bg-[var(--wb-panel)] text-[var(--wb-text)] shadow-2xl w-full max-w-[680px] rounded-2xl p-5 max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {body}
-          </motion.div>
-        </motion.div>
-      </AnimatePresence>
+          {body}
+        </DialogContent>
+      </Dialog>
       {dialogs}
     </>
   );
