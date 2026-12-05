@@ -178,6 +178,7 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
       <div
         ref={menuRef}
         role="listbox"
+        aria-label="模型列表"
         onPointerDown={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
         style={{
@@ -187,6 +188,10 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
           top: menuRect.top,
           bottom: menuRect.bottom,
           zIndex: 10000,
+          // 设置抽屉是模态层，会把 body 的 pointer-events 设成 none。
+          // 菜单 portal 到 body 后会继承这个值，点击穿透到抽屉里，
+          // 被当成外部点击关掉列表，选项自己收不到事件。
+          pointerEvents: 'auto',
         }}
         className="max-h-48 overflow-y-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-xl"
       >
@@ -201,8 +206,11 @@ export const ApiTestForm: React.FC<ApiTestFormProps> = ({
                 type="button"
                 role="option"
                 aria-selected={active}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
+                onMouseDown={(e) => {
+                  // 在 mousedown 里就写入。外部点击监听也在 mousedown，
+                  // 若拖到 click，列表可能已经卸掉，选中不会发生。
+                  e.preventDefault();
+                  e.stopPropagation();
                   onUpdateActiveProfile({ model: m.id });
                   setPickerOpen(false);
                   setFilter('');
