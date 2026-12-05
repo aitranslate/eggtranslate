@@ -1,6 +1,6 @@
 import type { AssemblyAI, Transcript } from "assemblyai";
 import { ASSEMBLYAI_CONFIG } from "@/constants/assemblyai";
-import { toAppError } from "@/utils/errors";
+import { isAbortError, toAppError } from "@/utils/errors";
 import { useTranscriptionStore } from "@/stores/transcriptionStore";
 import { logger } from "@/utils/logger";
 import {
@@ -20,8 +20,29 @@ export type AsrTranscribeResult = {
 
 const POLL_MS = 3_000;
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function abortError(): Error {
+  const error = new Error("操作已被取消");
+  error.name = "AbortError";
+  return error;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortError();
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    throwIfAborted(signal);
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortError());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 function isNotFoundError(error: unknown): boolean {
@@ -106,16 +127,19 @@ class AssemblyAIService {
   private async waitUntilReady(
     transcriptId: string,
     fingerprint: string,
-    onProgress?: (status: string, percent: number) => void
+    onProgress?: (status: string, percent: number) => void,
+    signal?: AbortSignal
   ): Promise<Transcript> {
     while (true) {
+      throwIfAborted(signal);
       const { transcript } = await this.getTranscript(transcriptId, fingerprint);
+      throwIfAborted(signal);
       if (transcript.status === "completed" || transcript.status === "error") {
         return transcript;
       }
       const percent = transcript.status === "processing" ? 45 : 20;
       onProgress?.("transcribing", percent);
-      await sleep(POLL_MS);
+      await sleep(POLL_MS, signal);
     }
   }
 
@@ -133,9 +157,11 @@ class AssemblyAIService {
         keyFingerprint: string;
       }) => void | Promise<void>;
       onProgress?: (status: string, percent: number) => void;
+      signal?: AbortSignal;
     } = {}
   ): Promise<AsrTranscribeResult> {
     try {
+      throwIfAborted(options.signal);
       const resumeId = options.resumeTranscriptId?.trim();
       if (resumeId) {
         logger.info("续跑 AssemblyAI 任务:", resumeId);
@@ -152,7 +178,8 @@ class AssemblyAIService {
             const ready = await this.waitUntilReady(
               resumeId,
               fingerprint,
-              options.onProgress
+              options.onProgress,
+              options.signal
             );
             if (ready.status === "error") {
               throw new Error(`Transcription failed: ${ready.error}`);
@@ -171,10 +198,14 @@ class AssemblyAIService {
             keyFingerprint: fingerprint,
           };
         } catch (error) {
+          // 取消不是续跑失败。有本地音频时不能落到下面的 submit，否则会盖掉已有 transcript id。
+          if (isAbortError(error) || options.signal?.aborted) throw error;
           if (!audioFile) throw error;
           logger.warn("续跑失败，将重新提交转录", error);
         }
       }
+
+      throwIfAborted(options.signal);
 
       if (!audioFile) {
         throw new Error("没有可上传的音频，且没有可续跑的转录任务");
@@ -216,7 +247,8 @@ class AssemblyAIService {
           : await this.waitUntilReady(
               submitted.id,
               fingerprint,
-              options.onProgress
+              options.onProgress,
+              options.signal
             );
 
       if (transcript.status === "error") {
@@ -239,6 +271,7 @@ class AssemblyAIService {
         keyFingerprint: fingerprint,
       };
     } catch (error) {
+      if (isAbortError(error)) throw error;
       const appError = toAppError(error, "ASR 转录失败");
       logger.error(appError.message, appError);
       throw appError;

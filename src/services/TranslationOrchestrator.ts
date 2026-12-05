@@ -9,7 +9,7 @@ import { parseTime } from '@/utils/timeUtils';
 import { useFilesStore } from '@/stores/filesStore';
 import toast from 'react-hot-toast';
 import { API_CONSTANTS } from '@/constants/api';
-import { toAppError } from '@/utils/errors';
+import { isAbortError, toAppError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 import { mapPool } from '@/utils/asyncPool';
 
@@ -387,16 +387,15 @@ export async function processBatch(
     return { batchIndex: batch.batchIndex, success: true };
   } catch (error) {
     callbacks.clearStreamingIds?.(batchEntryIds.filter((id) => !committedIds.has(id)));
-    await callbacks.persistCheckpoint?.();
-    if (error instanceof Error && error.name !== 'AbortError') {
-      const appError = toAppError(error);
-      logger.error(`批次 ${batch.batchIndex + 1} 翻译失败:`, appError.message);
-      toast.error(`批次 ${batch.batchIndex + 1} 翻译失败`);
-      // 抛出错误以触发快速失败
+    if (isAbortError(error) || controller.signal.aborted) {
+      // 先抛出，mapPool 才会停领下一批。先 flush 的话其它 worker 还能在写入期间领任务。
       throw error;
     }
-    // AbortError 时不抛出，正常返回
-    return { batchIndex: batch.batchIndex, success: false };
+    await callbacks.persistCheckpoint?.();
+    const appError = toAppError(error);
+    logger.error(`批次 ${batch.batchIndex + 1} 翻译失败:`, appError.message);
+    toast.error(`批次 ${batch.batchIndex + 1} 翻译失败`);
+    throw error;
   }
 }
 
@@ -442,6 +441,8 @@ export async function executeTranslation(
     );
   };
 
+  if (controller.signal.aborted) return;
+
   try {
     await mapPool(batchesToTranslate, config.threadCount, (batch) =>
       processBatch(
@@ -453,6 +454,7 @@ export async function executeTranslation(
       )
     );
   } catch (error) {
+    if (isAbortError(error) || controller.signal.aborted) throw error;
     throw new Error(`批次翻译失败: ${error instanceof Error ? error.message : String(error)}`);
   }
 
@@ -474,10 +476,13 @@ export async function executeTranslation(
           )
         );
       } catch (error) {
+        if (isAbortError(error) || controller.signal.aborted) throw error;
         logger.error('补扫批次失败（保留已译结果）:', error);
       }
     }
   }
+
+  if (controller.signal.aborted) return;
 
   // 完成翻译：进度以 store 最新条目为准（勿用启动时的 entries 快照）
   const finalEntries = callbacks.getCurrentEntries?.() ?? entries;

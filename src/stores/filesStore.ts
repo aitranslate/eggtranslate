@@ -718,7 +718,9 @@ export const useFilesStore = create<FilesState>()(
             const timer = setTimeout(() => {
               phaseProgressPending.delete(throttleKey);
               phaseProgressThrottle.set(throttleKey, Date.now());
-              // 直接应用合并后的 progress，避免再次进入节流
+              // 取消 / 完成 / 失败之后，迟到的 progress 不能把阶段再写活
+              const live = get().tasks.find((t) => t.taskId === file.taskId)?.phases[phase];
+              if (live?.status !== 'active') return;
               applyPhasePatch(get, set, file.taskId, phase, patch, undefined);
             }, wait);
             phaseProgressPending.set(throttleKey, { timer, patch });

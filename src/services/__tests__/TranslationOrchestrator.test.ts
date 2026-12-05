@@ -5,6 +5,7 @@ import {
   calculateActualProgress,
   saveTranslationHistory,
   processBatch,
+  executeTranslation,
   finalizeBatchTranslations,
   formatSubtitleContextLine,
   buildBatchContext,
@@ -678,6 +679,40 @@ describe('processBatch batch apply', () => {
     // must not look like normal completed-with-text success for missing rows
     expect(updates.filter((u) => u.status === 'missing')).toHaveLength(2);
     expect(updates.every((u) => u.status === 'completed')).toBe(false);
+  });
+
+  it('abort stops the pool from starting the next batch', async () => {
+    const controller = new AbortController();
+    let calls = 0;
+    const entries = [makeEntry(1), makeEntry(2)];
+
+    await expect(
+      executeTranslation(
+        {
+          entries,
+          filename: 'a.srt',
+          config: { batchSize: 1, contextBefore: 0, contextAfter: 0, threadCount: 1 },
+          controller,
+          taskId: 't-abort-pool',
+        },
+        {
+          targetLanguage: '简体中文',
+          translateBatch: async () => {
+            calls += 1;
+            controller.abort();
+            const error = new Error('操作已被取消');
+            error.name = 'AbortError';
+            throw error;
+          },
+          batchUpdateEntries: vi.fn(),
+          updateProgress: vi.fn().mockResolvedValue(undefined),
+          getRelevantTerms: () => [],
+          formatTermsForPrompt: () => '',
+        }
+      )
+    ).rejects.toThrow(/取消/);
+
+    expect(calls).toBe(1);
   });
 });
 

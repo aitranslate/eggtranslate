@@ -9,7 +9,7 @@ import { useHistoryStore } from '@/stores/historyStore';
 import { useTranscriptionStore } from '@/stores/transcriptionStore';
 import { runTranscriptionPipeline } from './transcriptionPipeline';
 import { saveTranslationHistory } from './TranslationOrchestrator';
-import { toAppError } from '@/utils/errors';
+import { isAbortError, toAppError } from '@/utils/errors';
 import { logger } from '@/utils/logger';
 import { loadAsrAudioFile } from '@/utils/asrAudioStorage';
 import { needsTranscriptionWork } from '@/utils/taskGuards';
@@ -20,7 +20,15 @@ import {
 } from '@/services/checkpoint';
 import toast from 'react-hot-toast';
 
-export async function startTranscription(fileId: string): Promise<void> {
+function settleCancelledTranscription(fileId: string): void {
+  const file = useFilesStore.getState().getFile(fileId);
+  if (file?.phases.transcribing.status !== 'active') return;
+  // 保留 transcriptId / asrReady，取消后还能续跑；但不能停在 active。
+  useFilesStore.getState().updatePhase(fileId, 'transcribing', { status: 'upcoming' });
+}
+
+export async function startTranscription(fileId: string, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return;
   const file = useFilesStore.getState().getFile(fileId);
   if (!file || file.fileType === 'srt') return;
 
@@ -95,7 +103,7 @@ export async function startTranscription(fileId: string): Promise<void> {
       allKeyterms,
       {
         onTranscribing: () => {
-          if (asrCompleted) return;
+          if (signal?.aborted || asrCompleted) return;
           const live = useFilesStore.getState().getFile(fileId)?.phases.transcribing;
           useFilesStore.getState().updatePhase(fileId, 'transcribing', {
             status: 'active',
@@ -105,6 +113,7 @@ export async function startTranscription(fileId: string): Promise<void> {
           });
         },
         onProgress: (percent) => {
+          if (signal?.aborted) return;
           useFilesStore.getState().updatePhase(fileId, 'transcribing', { progress: percent });
         },
       },
@@ -126,7 +135,9 @@ export async function startTranscription(fileId: string): Promise<void> {
           });
           await flushFilesStorePersist();
         },
+        signal,
         onAsrCompleted: async ({ words, language, transcriptId, keyFingerprint }) => {
+          if (signal?.aborted) return;
           asrCompleted = true;
           const fp = asrWordsFingerprint(words, language, preset);
           useFilesStore.getState().updatePhase(fileId, 'transcribing', {
@@ -152,6 +163,11 @@ export async function startTranscription(fileId: string): Promise<void> {
         },
       }
     );
+
+    if (signal?.aborted) {
+      settleCancelledTranscription(fileId);
+      return;
+    }
 
     useFilesStore.setState((state) => ({
       tasks: state.tasks.map((t) =>
@@ -190,6 +206,10 @@ export async function startTranscription(fileId: string): Promise<void> {
       );
     }
   } catch (error) {
+    if (isAbortError(error) || signal?.aborted) {
+      settleCancelledTranscription(fileId);
+      return;
+    }
     const appError = toAppError(error, '转录失败');
     logger.error(appError.message, appError);
     toast.error(`转录失败: ${appError.message}`);

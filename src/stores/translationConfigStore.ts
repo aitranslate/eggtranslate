@@ -25,6 +25,8 @@ interface TranslationConfigStore {
   isConfigured: boolean;
   isTranslating: boolean;
   currentTaskId: string;
+  /** 单调会话号。结束会话时必须带上自己的号，避免旧 finally 误杀下一次翻译。 */
+  sessionId: number;
   abortController: AbortController | null;
   /** 按 profile id 缓存的模型列表，避免每次打开设置都重新获取 */
   cachedModelLists: Record<string, LlmModelInfo[]>;
@@ -33,7 +35,11 @@ interface TranslationConfigStore {
   cacheModelList: (profileId: string, models: LlmModelInfo[]) => void;
   /** 开始一次翻译会话：创建 AbortController 并标记 isTranslating */
   startTranslation: (taskId?: string) => Promise<AbortController>;
-  stopTranslation: () => void;
+  /**
+   * 结束会话。传入 sessionId 时只结束这一代；
+   * 不传则结束当前这一代（删除文件 / 清空时用）。
+   */
+  stopTranslation: (sessionId?: number) => void;
 }
 
 const defaultProfiles = createDefaultProfiles();
@@ -66,6 +72,7 @@ export const useTranslationConfigStore = create<TranslationConfigStore>()(
       isConfigured: false,
       isTranslating: false,
       currentTaskId: '',
+      sessionId: 0,
       abortController: null,
       cachedModelLists: {},
 
@@ -84,18 +91,25 @@ export const useTranslationConfigStore = create<TranslationConfigStore>()(
       },
 
       startTranslation: async (taskId?: string) => {
+        const prev = get().abortController;
+        const sessionId = get().sessionId + 1;
         const controller = new AbortController();
+        // 先装上新控制器，再 abort 旧的。旧任务的 finally 带着旧 sessionId，
+        // 不会把刚装上的这一代清掉。
         set({
           abortController: controller,
           isTranslating: true,
           currentTaskId: taskId || '',
+          sessionId,
         });
+        if (prev) prev.abort();
         return controller;
       },
 
-      stopTranslation: () => {
-        const controller = get().abortController;
-        if (controller) controller.abort();
+      stopTranslation: (sessionId?: number) => {
+        const current = get();
+        if (sessionId !== undefined && sessionId !== current.sessionId) return;
+        if (current.abortController) current.abortController.abort();
         set({
           isTranslating: false,
           currentTaskId: '',

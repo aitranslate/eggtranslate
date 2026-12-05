@@ -8,6 +8,7 @@
 
 import { useFilesStore, flushFilesStorePersist } from '@/stores/filesStore';
 import { useQueueStore } from '@/stores/queueStore';
+import { abortActiveQueueRun, dequeueTask } from '@/services/queueService';
 import { useTranscriptionStore } from '@/stores/transcriptionStore';
 import { useTranslationConfigStore } from '@/stores/translationConfigStore';
 import { loadFromFile, removeMp3Data } from './SubtitleFileManager';
@@ -131,11 +132,8 @@ export async function removeFile(fileId: string, _file?: File): Promise<void> {
   const file = state.getFile(fileId);
   if (!file) return;
 
-  // 从队列移除
-  const queue = useQueueStore.getState();
-  if (queue.taskQueue.includes(fileId)) {
-    useQueueStore.getState().setTaskQueue(queue.taskQueue.filter((id) => id !== fileId));
-  }
+  // 排队中的拿掉；正在跑的只中止这一代，由泵自己收尾，不再并行拉起下一条。
+  dequeueTask(fileId);
 
   // 停止相关翻译
   const translationStore = useTranslationConfigStore.getState();
@@ -162,6 +160,8 @@ export function selectFile(fileId: string | null): void {
 export async function clearAll(): Promise<void> {
   try {
     const tasks = useFilesStore.getState().tasks;
+    abortActiveQueueRun();
+    useTranslationConfigStore.getState().stopTranslation();
     useFilesStore.getState().clearAllTasks();
     useQueueStore.getState().setTaskQueue([]);
     useQueueStore.getState().setActiveTaskId(null);

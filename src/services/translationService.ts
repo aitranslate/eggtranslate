@@ -42,7 +42,8 @@ type TranslationServiceDeps = {
   getConfig: () => TranslationConfig;
   isConfigured: () => boolean;
   beginSession: (taskId: string) => Promise<AbortController>;
-  endSession: () => void;
+  currentSessionId: () => number;
+  endSession: (sessionId?: number) => void;
   updatePhase: (
     fileId: string,
     phase: 'translating',
@@ -78,7 +79,8 @@ function createDefaultDeps(): TranslationServiceDeps {
     getConfig: () => useTranslationConfigStore.getState().config,
     isConfigured: () => useTranslationConfigStore.getState().isConfigured,
     beginSession: (taskId) => useTranslationConfigStore.getState().startTranslation(taskId),
-    endSession: () => useTranslationConfigStore.getState().stopTranslation(),
+    currentSessionId: () => useTranslationConfigStore.getState().sessionId,
+    endSession: (sessionId) => useTranslationConfigStore.getState().stopTranslation(sessionId),
     updatePhase: (fileId, phase, update) =>
       useFilesStore.getState().updatePhase(fileId, phase, update),
     batchUpdateEntries: (fileId, updates) =>
@@ -111,9 +113,11 @@ function createDefaultDeps(): TranslationServiceDeps {
 
 export async function startTranslation(
   fileId: string,
-  depsOverride?: Partial<TranslationServiceDeps>
+  depsOverride?: Partial<TranslationServiceDeps>,
+  signal?: AbortSignal
 ): Promise<{ tokens: number; entries: SubtitleEntry[]; phases: FilePhases } | null> {
   const deps = { ...createDefaultDeps(), ...depsOverride };
+  if (signal?.aborted) return null;
 
   const file = deps.getFile(fileId);
   if (!file) return null;
@@ -134,13 +138,32 @@ export async function startTranslation(
   }
 
   let controller: AbortController | null = null;
+  let sessionId: number | null = null;
+
+  const onQueueAbort = () => {
+    controller?.abort();
+  };
+  const ownsSession = () => sessionId !== null && deps.currentSessionId() === sessionId;
+  const settleIfAbandoned = () => {
+    if (!ownsSession()) return;
+    if (deps.getFile(fileId)?.phases.translating.status === 'active') {
+      // 取消不是失败：离开 active，否则界面和离开守卫会一直认为还在翻译。
+      deps.updatePhase(fileId, 'translating', { status: 'upcoming' });
+    }
+  };
 
   try {
     // 懒加载条目（主表 rehydrate 不含 subtitle_entries）
     const { ensureTaskEntriesLoaded } = await import('@/stores/filesStore');
     await ensureTaskEntriesLoaded(file.taskId);
+    if (signal?.aborted) return null;
 
     controller = await deps.beginSession(file.taskId);
+    sessionId = deps.currentSessionId();
+    if (signal) {
+      if (signal.aborted) controller.abort();
+      else signal.addEventListener('abort', onQueueAbort);
+    }
 
     const entries = deps.getTaskEntries(file.taskId);
     if (entries.length === 0) {
@@ -154,7 +177,7 @@ export async function startTranslation(
 
     // 阶段未完成或已完成但条目不齐时，进入 active 并保留进度/tokens
     const currentFile = deps.getFile(fileId) ?? file;
-    if (needsTranslationWork(currentFile)) {
+    if (needsTranslationWork(currentFile) && ownsSession()) {
       deps.updatePhase(fileId, 'translating', {
         status: 'active',
         progress: restoredProgress,
@@ -199,14 +222,17 @@ export async function startTranslation(
             lineBudgets,
           }),
         batchUpdateEntries: (updates) => {
+          if (!ownsSession()) return;
           deps.batchUpdateEntries(fileId, updates);
         },
         persistCheckpoint: () => deps.flushPersist(),
         // 流式只打内存 overlay，不碰 filesStore / persist
         applyStreamingPartials: (updates) => {
+          if (!ownsSession()) return;
           deps.applyStreamingPartials(fileId, updates);
         },
         clearStreamingIds: (ids) => {
+          if (!ownsSession()) return;
           deps.clearStreamingIds(fileId, ids);
         },
         getCurrentEntries: () => deps.getTaskEntries(file.taskId),
@@ -218,6 +244,7 @@ export async function startTranslation(
           _taskId: string,
           newTokens?: number
         ) => {
+          if (!ownsSession()) return;
           // 只写任务 phases（chip / 续跑用）。不再写全局 UI progress。
           const progress = total > 0 ? Math.round((current / total) * 100) : 0;
           if (newTokens !== undefined && newTokens > 0) {
@@ -242,9 +269,11 @@ export async function startTranslation(
       }
     );
 
+    if (!ownsSession()) return null;
     if (controller.signal.aborted) {
       logger.info('翻译已中止');
       deps.clearStreamingFile(fileId);
+      settleIfAbandoned();
       return null;
     }
 
@@ -253,6 +282,7 @@ export async function startTranslation(
     const done = lastEntries.filter((e) => e.translationStatus === 'completed').length;
     const total = lastEntries.length;
     const finalTokens = deps.getTokensUsed(fileId);
+    if (!deps.getFile(fileId)) return null;
 
     if (total > 0 && done < total) {
       const progress = Math.round((done / total) * 100);
@@ -281,20 +311,23 @@ export async function startTranslation(
     logger.info(`任务完成，总消耗 ${finalTokens} tokens`);
     return { tokens: finalTokens, entries: lastEntries, phases: finalPhases! };
   } catch (error) {
-    deps.clearStreamingFile(fileId);
+    if (ownsSession()) deps.clearStreamingFile(fileId);
 
-    // 取消：与批译一致，不标 failed、不 toast 失败
+    // 取消：不标 failed、不 toast。阶段必须离开 active，否则会一直显示「处理中」。
     if (isAbortError(error) || controller?.signal.aborted) {
       logger.info('翻译已取消');
+      settleIfAbandoned();
       return null;
     }
+
+    if (!ownsSession()) return null;
 
     const appError = toAppError(error, '翻译失败');
     logger.error(appError.message, appError);
     deps.notifyError(`翻译失败: ${appError.message}`);
 
     const phases = deps.getFile(fileId)?.phases;
-    if (phases?.translating.status === 'active') {
+    if (phases?.translating.status === 'active' && ownsSession()) {
       deps.updatePhase(fileId, 'translating', {
         status: 'failed',
         errorMessage: error instanceof Error ? error.message : String(error),
@@ -302,7 +335,8 @@ export async function startTranslation(
       await deps.flushPersist();
     }
   } finally {
-    deps.endSession();
+    if (signal) signal.removeEventListener('abort', onQueueAbort);
+    if (sessionId !== null) deps.endSession(sessionId);
   }
   return null;
 }

@@ -33,7 +33,14 @@ export type TranscriptionPipelineOptions = {
     transcriptId: string;
     keyFingerprint: string;
   }) => void | Promise<void>;
+  signal?: AbortSignal;
 };
+
+function abortError(): Error {
+  const error = new Error('操作已被取消');
+  error.name = 'AbortError';
+  return error;
+}
 
 /**
  * @param audioFile - addFile 缓存的 ASR 音频；纯续跑（已有 id / 词表）可为 null
@@ -62,6 +69,7 @@ export const runTranscriptionPipeline = async (
         keyterms,
         resumeTranscriptId: options.resume?.transcriptId,
         resumeKeyFingerprint: options.resume?.keyFingerprint,
+        signal: options.signal,
         onSubmitted: options.onAsrSubmitted,
         onProgress: (status, percent) => {
           if (status === 'transcribing') {
@@ -80,6 +88,8 @@ export const runTranscriptionPipeline = async (
         keyFingerprint: asr.keyFingerprint,
       });
     }
+
+    if (options.signal?.aborted) throw abortError();
 
     callbacks.onProgress?.(80);
 

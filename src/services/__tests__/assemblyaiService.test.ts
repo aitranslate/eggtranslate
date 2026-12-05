@@ -86,4 +86,39 @@ describe('assemblyaiService.transcribeAudio', () => {
     expect(mockSubmit).toHaveBeenCalledTimes(1);
     expect(result.transcriptId).toBe('tid-2');
   });
+
+  it('stops polling when the caller aborts', async () => {
+    const controller = new AbortController();
+    mockSubmit.mockResolvedValue({ id: 'tid-abort', status: 'queued' });
+    mockGet.mockImplementation(async () => {
+      controller.abort();
+      return { id: 'tid-abort', status: 'processing', words: [] };
+    });
+
+    await expect(
+      assemblyaiService.transcribeAudio(new File(['x'], 'a.mp3', { type: 'audio/mpeg' }), {
+        signal: controller.signal,
+      })
+    ).rejects.toThrow(/取消/);
+    expect(mockGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not resubmit when resume polling is aborted', async () => {
+    const controller = new AbortController();
+    mockGet.mockImplementation(async () => {
+      controller.abort();
+      return { id: 'tid-old', status: 'processing', words: [] };
+    });
+
+    await expect(
+      assemblyaiService.transcribeAudio(new File(['x'], 'a.mp3', { type: 'audio/mpeg' }), {
+        resumeTranscriptId: 'tid-old',
+        resumeKeyFingerprint: fingerprintApiKey('sk-testkey'),
+        signal: controller.signal,
+      })
+    ).rejects.toThrow(/取消/);
+
+    expect(mockSubmit).not.toHaveBeenCalled();
+    expect(mockGet).toHaveBeenCalledTimes(1);
+  });
 });

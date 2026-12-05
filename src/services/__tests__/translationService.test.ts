@@ -315,6 +315,26 @@ describe('translationService', () => {
 
     expect(result).toBeNull();
     const task = useFilesStore.getState().tasks.find((t) => t.taskId === 't-abort');
-    expect(task?.phases.translating.status).not.toBe('failed');
+    expect(task?.phases.translating.status).toBe('upcoming');
+    expect(useTranslationConfigStore.getState().isTranslating).toBe(false);
+  });
+
+  it('an older session cannot abort the newer controller', async () => {
+    const first = await useTranslationConfigStore.getState().startTranslation('old');
+    const second = await useTranslationConfigStore.getState().startTranslation('new');
+    const newer = useTranslationConfigStore.getState().sessionId;
+
+    expect(first.signal.aborted).toBe(true);
+    expect(second.signal.aborted).toBe(false);
+
+    useTranslationConfigStore.getState().stopTranslation(newer - 1);
+
+    expect(second.signal.aborted).toBe(false);
+    expect(useTranslationConfigStore.getState().isTranslating).toBe(true);
+    expect(useTranslationConfigStore.getState().currentTaskId).toBe('new');
+
+    useTranslationConfigStore.getState().stopTranslation(newer);
+    expect(second.signal.aborted).toBe(true);
+    expect(useTranslationConfigStore.getState().isTranslating).toBe(false);
   });
 });

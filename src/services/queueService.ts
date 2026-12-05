@@ -51,7 +51,47 @@ function notifyTaskOutcome(fileId: string): void {
   }
 }
 
-let isProcessNextScheduled = false;
+/** 单飞行泵。同一时刻只有一条 processNext 链，取消不会再开第二条。 */
+let pumpRunning = false;
+let pumpScheduled = false;
+let pumpEpoch = 0;
+let activeAbort: AbortController | null = null;
+
+/** 测试隔离：掐掉上一条还挂着的泵，避免它写进下一个用例。 */
+export function resetQueueSchedulerForTests(): void {
+  pumpEpoch += 1;
+  activeAbort?.abort();
+  activeAbort = null;
+  pumpRunning = false;
+  pumpScheduled = false;
+}
+
+/** 清空 / 删除时中止当前这一代，不另起一条泵。 */
+export function abortActiveQueueRun(): void {
+  activeAbort?.abort();
+}
+
+function schedulePump(): void {
+  if (pumpRunning || pumpScheduled) return;
+  const { taskQueue, activeTaskId } = useQueueStore.getState();
+  if (activeTaskId !== null || taskQueue.length === 0) return;
+  pumpScheduled = true;
+  const epoch = pumpEpoch;
+  queueMicrotask(() => {
+    if (epoch !== pumpEpoch) return;
+    pumpScheduled = false;
+    pump()
+      .catch((err) => logger.error('processNext failed:', err))
+      .finally(() => {
+        // 与「清旗标」同一动作里回头看队列，避免丢失唤醒。
+        if (epoch !== pumpEpoch) return;
+        const state = useQueueStore.getState();
+        if (!pumpRunning && state.activeTaskId === null && state.taskQueue.length > 0) {
+          schedulePump();
+        }
+      });
+  });
+}
 
 export function enqueueTask(fileId: string): void {
   const queue = useQueueStore.getState().taskQueue;
@@ -63,27 +103,18 @@ export function enqueueTask(fileId: string): void {
   useQueueStore.getState().setTaskQueue([...queue, fileId]);
   // 开始 / 全部开始：真正入队时轻确认（批量入队由 confirm 去抖压成一声）
   playAppSound('confirm');
-  if (useQueueStore.getState().activeTaskId === null && !isProcessNextScheduled) {
-    isProcessNextScheduled = true;
-    // Defer to microtask so synchronous callers can observe the enqueued item
-    // before processing starts and removes it from the head of the queue.
-    queueMicrotask(() => {
-      processNext()
-        .catch((err) => logger.error('processNext failed:', err))
-        .finally(() => {
-          isProcessNextScheduled = false;
-        });
-    });
-  }
+  schedulePump();
 }
 
 export function dequeueTask(fileId: string): void {
   const queue = useQueueStore.getState().taskQueue;
-  useQueueStore.getState().setTaskQueue(queue.filter((id) => id !== fileId));
+  if (queue.includes(fileId)) {
+    useQueueStore.getState().setTaskQueue(queue.filter((id) => id !== fileId));
+  }
 
+  // 正在跑的任务只中止这一代。泵自己返回后再领下一个，不能并行再开一条。
   if (useQueueStore.getState().activeTaskId === fileId) {
-    useQueueStore.getState().setActiveTaskId(null);
-    processNext().catch((err) => logger.error('processNext failed:', err));
+    activeAbort?.abort();
   }
 }
 
@@ -103,21 +134,38 @@ export function enqueueAllUncompleted(): void {
 }
 
 export async function processNext(): Promise<void> {
-  const fileId = await startTask();
-  if (!fileId) return;
+  await pump();
+}
+
+async function pump(): Promise<void> {
+  if (pumpRunning) return;
+  pumpRunning = true;
+  const epoch = pumpEpoch;
   try {
-    const file = useFilesStore.getState().getFile(fileId);
-    if (file) await runTask(file);
-    notifyTaskOutcome(fileId);
-  } catch (error) {
-    logger.error('processNext task failed:', error);
-    playAppSound('error');
+    while (epoch === pumpEpoch) {
+      const fileId = takeNext();
+      if (!fileId) return;
+      const abort = new AbortController();
+      activeAbort = abort;
+      try {
+        await runOne(fileId, abort.signal, epoch);
+        if (epoch === pumpEpoch && !abort.signal.aborted) notifyTaskOutcome(fileId);
+      } catch (error) {
+        logger.error('processNext task failed:', error);
+        if (epoch === pumpEpoch && !abort.signal.aborted) playAppSound('error');
+      } finally {
+        if (activeAbort === abort) activeAbort = null;
+        if (epoch === pumpEpoch && useQueueStore.getState().activeTaskId === fileId) {
+          useQueueStore.getState().setActiveTaskId(null);
+        }
+      }
+    }
   } finally {
-    await finishTask(fileId);
+    if (epoch === pumpEpoch) pumpRunning = false;
   }
 }
 
-async function startTask(): Promise<string | null> {
+function takeNext(): string | null {
   const queue = useQueueStore.getState().taskQueue;
   if (queue.length === 0) {
     useQueueStore.getState().setActiveTaskId(null);
@@ -129,41 +177,39 @@ async function startTask(): Promise<string | null> {
   return fileId;
 }
 
-async function runTask(file: SubtitleFileMetadata): Promise<void> {
-  const fileId = file.id;
-  const needsTranscription = needsTranscriptionWork(file);
+async function runOne(fileId: string, signal: AbortSignal, epoch: number): Promise<void> {
+  if (epoch !== pumpEpoch || signal.aborted) return;
+  const file = useFilesStore.getState().getFile(fileId);
+  if (!file) return;
 
-  if (needsTranscription) {
-    // workflow 由按钮在 enqueueTask 前设置，runTask 据此决定是否继续翻译
-    await startTranscription(fileId);
-
+  if (needsTranscriptionWork(file)) {
+    await startTranscription(fileId, signal);
+    if (epoch !== pumpEpoch || signal.aborted) return;
     const afterTranscribe = useFilesStore.getState().getFile(fileId);
     if (!afterTranscribe || afterTranscribe.phases.transcribing.status !== 'completed') {
       return;
     }
     // 仅转录：转录完成即结束，不继续翻译
-    if (afterTranscribe.phases.workflow === 'transcribe') {
-      return;
-    }
+    if (afterTranscribe.phases.workflow === 'transcribe') return;
+  } else if (file.phases.workflow === 'transcribe') {
+    return;
   }
 
-  if (file.fileType === 'srt') {
+  if (epoch !== pumpEpoch || signal.aborted) return;
+  const current = useFilesStore.getState().getFile(fileId);
+  if (!current) return;
+  if (current.fileType === 'srt' && current.phases.workflow !== 'translate') {
     useFilesStore.getState().setWorkflow(fileId, 'translate');
   }
-  const result = await startTranslation(fileId);
-  if (result) {
-    await saveTranslationHistory(
-      file.taskId,
-      file.name,
-      result.tokens,
-      (entry) => useHistoryStore.getState().addHistory(entry)
-    );
-  }
-}
 
-async function finishTask(fileId: string): Promise<void> {
-  if (useQueueStore.getState().activeTaskId === fileId) {
-    useQueueStore.getState().setActiveTaskId(null);
-    await processNext();
-  }
+  const result = await startTranslation(fileId, undefined, signal);
+  if (!result || epoch !== pumpEpoch || signal.aborted) return;
+  const saved = useFilesStore.getState().getFile(fileId);
+  if (!saved) return;
+  await saveTranslationHistory(
+    saved.taskId,
+    saved.name,
+    result.tokens,
+    (entry) => useHistoryStore.getState().addHistory(entry)
+  );
 }

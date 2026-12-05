@@ -6,6 +6,7 @@ import {
   dequeueTask,
   enqueueAllUncompleted,
   processNext,
+  resetQueueSchedulerForTests,
 } from '../queueService';
 import type { SingleTask, FilePhases } from '@/types';
 
@@ -73,6 +74,7 @@ const fid = (taskId: string) => `file_${taskId}`;
 
 describe('queueService', () => {
   beforeEach(() => {
+    resetQueueSchedulerForTests();
     useFilesStore.setState({ tasks: [] });
     useQueueStore.setState({ taskQueue: [], activeTaskId: null });
     vi.clearAllMocks();
@@ -157,7 +159,7 @@ describe('queueService', () => {
 
     await processNext();
 
-    expect(startTranslation).toHaveBeenCalledWith(fid('t1'));
+    expect(startTranslation).toHaveBeenCalledWith(fid('t1'), undefined, expect.any(AbortSignal));
   });
 
   it('processNext sets activeTaskId to null after completion', async () => {
@@ -232,5 +234,98 @@ describe('queueService', () => {
     await processNext();
 
     expect(playAppSound).toHaveBeenCalledWith('error');
+  });
+
+  it('does not drop a task enqueued while the pump is already scheduled', async () => {
+    const { startTranslation } = await import('../translationService');
+    useFilesStore.setState({ tasks: [makeFile('t1'), makeFile('t2')] });
+    enqueueTask(fid('t1'));
+    dequeueTask(fid('t1'));
+    enqueueTask(fid('t2'));
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(startTranslation).mock.calls.map((call) => call[0])).toContain(fid('t2'))
+    );
+    expect(vi.mocked(startTranslation).mock.calls.map((call) => call[0])).not.toContain(fid('t1'));
+  });
+
+  it('cancelling the active task does not run the next task in parallel', async () => {
+    let inFlight = 0;
+    let maxInFlight = 0;
+    let release: () => void = () => {};
+    const { startTranslation } = await import('../translationService');
+    vi.mocked(startTranslation).mockImplementation(async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      const generation = inFlight;
+      if (generation === 1) {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+      }
+      inFlight -= 1;
+      return {
+        tokens: 0,
+        entries: [],
+        phases: {
+          workflow: 'translate',
+          converting: { status: 'completed', progress: 100, tokens: 0 },
+          transcribing: { status: 'completed', progress: 100, tokens: 0 },
+          translating: { status: 'completed', progress: 100, tokens: 0 },
+        } as FilePhases,
+      };
+    });
+
+    useFilesStore.setState({ tasks: [makeFile('t1'), makeFile('t2')] });
+    enqueueTask(fid('t1'));
+    enqueueTask(fid('t2'));
+
+    try {
+      await vi.waitFor(() => expect(startTranslation).toHaveBeenCalledTimes(1));
+      dequeueTask(fid('t1'));
+      await Promise.resolve();
+      expect(startTranslation).toHaveBeenCalledTimes(1);
+      expect(maxInFlight).toBe(1);
+      release();
+      await vi.waitFor(() => expect(startTranslation).toHaveBeenCalledTimes(2));
+      expect(maxInFlight).toBe(1);
+    } finally {
+      release();
+    }
+  });
+
+  it('a transcribe-only workflow does not continue into translation', async () => {
+    const { startTranslation } = await import('../translationService');
+    const { startTranscription } = await import('../transcriptionService');
+    vi.mocked(startTranscription).mockImplementation(async (fileId: string) => {
+      useFilesStore.setState((state) => ({
+        tasks: state.tasks.map((task) =>
+          fid(task.taskId) === fileId
+            ? {
+                ...task,
+                phases: {
+                  ...task.phases,
+                  transcribing: { status: 'completed', progress: 100, tokens: 0 },
+                },
+              }
+            : task
+        ),
+      }));
+    });
+
+    const file = makeFile('t1');
+    file.fileType = 'audio';
+    file.phases = {
+      ...file.phases,
+      workflow: 'transcribe',
+      transcribing: { status: 'upcoming', progress: 0, tokens: 0 },
+    };
+    useFilesStore.setState({ tasks: [file] });
+    useQueueStore.setState({ taskQueue: [fid('t1')], activeTaskId: null });
+
+    await processNext();
+
+    expect(startTranscription).toHaveBeenCalledWith(fid('t1'), expect.any(AbortSignal));
+    expect(startTranslation).not.toHaveBeenCalled();
   });
 });
